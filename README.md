@@ -1,15 +1,17 @@
 # Mybookshelf
 
-A small private-library experience for the books you are writing. The room is rendered with CSS 3D depth and motion; pick a spine to open the book, then turn pages in the reader.
+A private, 3D reading room for the books you are writing. Browse a warm, interactive bookshelf, filter or search your collection, inspect a selected volume, and open it in the reader.
 
 ## What works
 
-- **The Wife He Buried** is on the first shelf with its opening prologue. It is a work in progress, not a completed manuscript.
+- **The Wife He Buried** is on the first shelf with its opening prologue. It is a work in progress, not a completed manuscript. A provisional plot and ending plan is in [`notes/the-wife-he-buried-development.md`](notes/the-wife-he-buried-development.md); it is not manuscript canon.
+- **The Things We Bury in Winter** is on the second shelf with a prologue excerpt and a developing final act; the earlier chapters supplied in chat have not yet been transferred into the reader.
+- Search by title, author, genre, or synopsis; filter to stories in progress or titles ready for a first page. Select a spine to preview its details before opening.
 - Use **Add a book** to create a title, enter an author and genre, add a note, and optionally paste opening pages.
 - New books and their opening text are saved in this browser's local storage. They are not uploaded to a server or shared across devices.
-- Open books from either the shelves or the collection cards. Use the page controls or left/right arrow keys to turn pages.
+- The reader remembers your last page and studio-audio position per book on this device, supports chapter jumps, adjustable text size, and left/right arrow navigation.
 - The shelf responds to pointer movement and book hover, and respects reduced-motion preferences.
-- The current prologue of *The Wife He Buried* has a studio-narrated UK English audiobook sample with native play, seek, volume, and playback-speed controls. It is an opening excerpt, not a complete audiobook; the rest can be narrated as chapters are finished.
+- Both books have studio-narrated UK English samples in the reader, with native play, seek, volume, and playback-speed controls. Narrator choice and sample position are saved per book on this device. These cover only the available opening passages, not complete audiobooks; browser/device narration remains available for manuscript text.
 - Other manuscripts can be read aloud with English voices available in the listener's browser or operating system; those voices vary by device.
 
 ## Run locally

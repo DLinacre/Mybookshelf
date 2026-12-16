@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#111814" />
-  <meta name="description" content="David Christopher Linacre's private bookshelf: a quiet, 3D library for stories taking shape." />
-  <title>David Christopher Linacre — Mybookshelf</title>
+  <meta name="description" content="A quiet, private library for the stories of David Christopher Linacre." />
+  <title>Mybookshelf — David Christopher Linacre</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
@@ -13,33 +13,94 @@
 </head>
 <body>
   <main class="library-world" id="home">
-    <div class="wall-panels" aria-hidden="true"></div>
-    <div class="window-light" aria-hidden="true"></div>
-    <div class="floor" aria-hidden="true"></div>
+    <div class="library-atmosphere" aria-hidden="true"><span></span><i></i></div>
     <header class="library-bar">
-      <a class="wordmark" href="#home" aria-label="Mybookshelf home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>my<span>bookshelf</span></span></a>
-      <div class="library-owner"><span class="owner-line"></span><span>DAVID CHRISTOPHER LINACRE</span><span class="owner-line"></span></div>
-      <div class="bar-actions"><span class="book-count"><i></i><b id="book-count">01</b> STORY</span><button class="add-book-button" id="open-add"><span>＋</span> Add a book</button></div>
+      <a class="wordmark" href="#home" aria-label="Mybookshelf home">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="wordmark-name">my<span>bookshelf</span></span>
+      </a>
+      <div class="library-owner"><span class="owner-rule"></span><span>THE PRIVATE LIBRARY OF</span><strong>DAVID CHRISTOPHER LINACRE</strong><span class="owner-rule"></span></div>
+      <div class="bar-actions">
+        <span class="book-count"><b id="book-count">02</b><span>STORIES</span></span>
+        <button class="add-book-button" id="open-add" type="button"><span aria-hidden="true">＋</span> Add a book</button>
+      </div>
     </header>
 
-    <section class="bookcase-scene" aria-label="David Christopher Linacre's 3D bookshelf">
-      <div class="scene-halo" aria-hidden="true"></div>
-      <div class="bookcase" id="bookcase">
-        <div class="crown"><span class="crown-line"></span><span>THE PRIVATE LIBRARY</span><span class="crown-ornament">✳</span><span class="crown-line"></span></div>
-        <div class="cabinet">
-          <div class="side-post post-left" aria-hidden="true"></div>
-          <div class="side-post post-right" aria-hidden="true"></div>
-          <div class="shelf shelf-one"><div class="shelf-board"></div><div class="shelf-row" id="shelf-top"></div><div class="bracket bracket-left"></div><div class="bracket bracket-right"></div></div>
-          <div class="shelf shelf-two"><div class="shelf-board"></div><div class="shelf-row" id="shelf-middle"></div><div class="bracket bracket-left"></div><div class="bracket bracket-right"></div></div>
-          <div class="shelf shelf-three"><div class="shelf-board"></div><div class="shelf-row" id="shelf-bottom"></div><div class="bracket bracket-left"></div><div class="bracket bracket-right"></div></div>
-          <div class="maker-plaque"><span class="plaque-star">✳</span><span>DAVID CHRISTOPHER LINACRE</span><span class="plaque-star">✳</span></div>
-          <div class="baseboard"></div>
-        </div>
+    <section class="library-intro" aria-labelledby="library-heading">
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="eyebrow-star" aria-hidden="true">✳</span> A LIBRARY OF STORIES IN THE MAKING</p>
+        <h1 id="library-heading">Find your place<br /><em>between the pages.</em></h1>
+        <p class="intro-note">A quiet corner for stories, half-remembered mysteries and the words still waiting to be written.</p>
       </div>
-      <div class="floor-reflection" aria-hidden="true"></div>
-      <div class="scene-hint"><span class="hint-key">↗</span><span>SELECT A BOOK TO OPEN</span></div>
-      <div class="corner-mark">DCL <span>·</span> EST. 2026</div>
+      <div class="intro-aside" aria-hidden="true"><span class="aside-rule"></span><span>TAKE YOUR TIME</span><span class="aside-mark">❧</span></div>
     </section>
+
+    <section class="collection" aria-label="Your book collection">
+      <div class="collection-toolbar">
+        <div class="collection-tabs" role="group" aria-label="Filter stories">
+          <button type="button" class="filter-tab active" data-filter="all" aria-pressed="true">All stories <span id="all-count">02</span></button>
+          <button type="button" class="filter-tab" data-filter="progress" aria-pressed="false">In progress</button>
+          <button type="button" class="filter-tab" data-filter="ready" aria-pressed="false">Ready to begin</button>
+        </div>
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <span class="visually-hidden">Search titles, authors, or genres</span>
+          <input id="search-books" type="search" placeholder="Search your library" autocomplete="off" />
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+
+      <div class="library-layout">
+        <section class="bookcase-panel" aria-labelledby="shelf-heading">
+          <div class="panel-heading">
+            <div><p class="section-kicker">THE READING ROOM</p><h2 id="shelf-heading">On the shelves</h2></div>
+            <span class="matching-count" id="matching-count" aria-live="polite">02 titles</span>
+          </div>
+          <div class="bookcase-scene" aria-label="Select a book from the bookshelf">
+            <div class="bookcase-glow" aria-hidden="true"></div>
+            <div class="bookcase" id="bookcase">
+              <div class="crown"><span class="crown-rule"></span><span class="crown-label">THE PRIVATE LIBRARY</span><span class="crown-flower" aria-hidden="true">✳</span><span class="crown-rule"></span></div>
+              <div class="cabinet">
+                <div class="cabinet-post post-left" aria-hidden="true"></div>
+                <div class="cabinet-post post-right" aria-hidden="true"></div>
+                <div class="shelf shelf-one"><span class="shelf-number" aria-hidden="true">01</span><div class="shelf-board"></div><div class="shelf-row" id="shelf-top" aria-label="Upper shelf"></div></div>
+                <div class="shelf shelf-two"><span class="shelf-number" aria-hidden="true">02</span><div class="shelf-board"></div><div class="shelf-row" id="shelf-middle" aria-label="Middle shelf"></div></div>
+                <div class="shelf shelf-three"><span class="shelf-number" aria-hidden="true">03</span><div class="shelf-board"></div><div class="shelf-row" id="shelf-bottom" aria-label="Lower shelf"></div></div>
+                <div class="cabinet-base"><span>DAVID CHRISTOPHER LINACRE</span><span aria-hidden="true">✦</span><span>EST. MMXXVI</span></div>
+              </div>
+            </div>
+            <div class="scene-caption"><span class="caption-dot" aria-hidden="true"></span> SELECT A SPINE TO EXPLORE</div>
+          </div>
+        </section>
+
+        <aside class="book-detail" aria-labelledby="spotlight-title" aria-live="polite">
+          <div class="detail-topline"><span>SELECTED VOLUME</span><span class="detail-ornament" aria-hidden="true">✳</span></div>
+          <div class="spotlight-cover" id="spotlight-cover" aria-hidden="true">
+            <div class="spotlight-cover-shade"></div>
+            <span class="spotlight-author-label">A NOVEL BY</span>
+            <span class="spotlight-author" id="spotlight-author">David Christopher Linacre</span>
+            <span class="spotlight-glyph" aria-hidden="true">✳</span>
+            <span class="spotlight-cover-title" id="spotlight-cover-title">The Wife He Buried</span>
+            <span class="spotlight-cover-caption" id="spotlight-cover-caption">A STORY TAKING SHAPE</span>
+          </div>
+          <div class="detail-copy">
+            <p class="detail-status"><span class="status-dot" aria-hidden="true"></span><span id="spotlight-status">Opening pages · in progress</span></p>
+            <h3 id="spotlight-title">The Wife He Buried</h3>
+            <p class="detail-byline">by <span id="spotlight-byline">David Christopher Linacre</span></p>
+            <p class="detail-genre" id="spotlight-genre">Psychological thriller</p>
+            <p class="detail-blurb" id="spotlight-blurb">She attended her own funeral. Now she knows who wanted her dead.</p>
+            <button class="open-selected-button" id="open-selected-book" type="button">Open this story <span aria-hidden="true">↗</span></button>
+            <p class="detail-privacy"><span aria-hidden="true">⌑</span> Your writing stays in this browser.</p>
+          </div>
+        </aside>
+      </div>
+      <div class="empty-state" id="empty-state" hidden>
+        <span class="empty-mark" aria-hidden="true">⌕</span><h3>No stories found</h3><p>Try a different title, author or filter.</p>
+        <button type="button" id="clear-search">Clear search and filters</button>
+      </div>
+    </section>
+
+    <footer class="library-footer"><span>MADE FOR SLOW MORNINGS &amp; LATE CHAPTERS</span><span>PRIVATE BY DESIGN <i aria-hidden="true">·</i> SAVED ON THIS DEVICE</span></footer>
   </main>
 
   <div class="modal-backdrop" id="reader-modal" aria-hidden="true">
@@ -51,17 +112,17 @@
         <label class="audio-select"><span>NARRATOR</span><select id="narrator-select" aria-label="Choose narrator"></select></label>
         <label class="audio-select pace-select"><span>PACE</span><select id="audio-rate" aria-label="Narration speed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></label>
         <audio id="studio-audio" controls preload="metadata" aria-label="The Wife He Buried audiobook opening pages">
-          <source src="public/audio/the-wife-he-buried-opening.mp3" type="audio/mpeg" />
+          <source src="public/audio/the-wife-he-buried-opening.mp3?v=2" type="audio/mpeg" />
           Your browser cannot play this audio. Try a current version of Chrome, Safari, Firefox or Edge.
         </audio>
         <button class="system-listen-button" id="system-listen" type="button" hidden><span id="system-listen-icon">▶</span><span id="system-listen-label">Listen to this book</span></button>
         <p class="audio-help" id="audio-help">Listen while following the text, or choose a voice available on your device.</p>
       </section>
       <div class="open-book-scene"><div class="open-book" id="open-book">
-        <div class="book-cover-page" id="cover-page"><div class="reader-cover-photo"></div><div class="reader-cover-shade"></div><span class="cover-overline">A NOVEL BY</span><h2 id="reader-author">David Christopher Linacre</h2><span class="cover-deco">✳</span><h3 id="reader-cover-title">The Wife He Buried</h3><span class="cover-caption">A STORY OF LOVE, LIES &amp; THE LIVING DEAD</span></div>
+        <div class="book-cover-page" id="cover-page"><div class="reader-cover-photo"></div><div class="reader-cover-shade"></div><span class="cover-overline">A NOVEL BY</span><h2 id="reader-author">David Christopher Linacre</h2><span class="cover-deco">✳</span><h3 id="reader-cover-title">The Wife He Buried</h3><span class="cover-caption" id="cover-caption">A STORY TAKING SHAPE</span></div>
         <article class="paper-page"><span class="paper-grain"></span><div class="page-content"><span class="chapter-kicker" id="chapter-kicker">PROLOGUE</span><h1 id="reader-title">The Wife He Buried</h1><span class="page-rule"></span><div class="chapter-copy" id="chapter-copy"></div></div><span class="page-number" id="page-number">01</span></article>
       </div></div>
-      <div class="reader-controls"><button id="prev-page" aria-label="Previous page">← <span>PREV</span></button><div class="page-progress"><b id="page-progress">01</b><i><span id="progress-fill"></span></i><b id="total-pages">01</b></div><button id="next-page" aria-label="Next page"><span>NEXT</span> →</button></div>
+      <div class="reader-controls"><button id="prev-page" aria-label="Previous page">← <span>PREV</span></button><label class="chapter-jump"><span class="visually-hidden">Jump to a chapter</span><select id="chapter-jump" aria-label="Jump to chapter"></select></label><div class="page-progress"><b id="page-progress">01</b><i><span id="progress-fill"></span></i><b id="total-pages">01</b></div><button id="next-page" aria-label="Next page"><span>NEXT</span> →</button></div>
       <div class="reader-foot"><span class="reader-book-label" id="reader-title-foot">THE WIFE HE BURIED</span><div class="reader-font-controls" aria-label="Reading text size"><span>TEXT</span><button id="font-smaller" type="button" aria-label="Make reading text smaller">A−</button><b id="font-size-label">15 px</b><button id="font-larger" type="button" aria-label="Make reading text larger">A+</button></div><button data-close-reader>RETURN TO THE SHELF ↑</button></div>
     </section>
   </div>
