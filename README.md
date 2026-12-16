@@ -12,13 +12,13 @@ A small private-library experience for the books you are writing. The room is re
 
 ## Run locally
 
-No build step is required. Serve the repository root over HTTP:
+For a quick local preview, serve the repository root over HTTP:
 
 ```sh
 python3 -m http.server 5173 --bind 0.0.0.0
 ```
 
-Then open `http://localhost:5173`.
+Then open `http://localhost:5173`. Vercel uses `npm run build` to copy the static site into `dist/` before deployment.
 
 ## Project files
 
