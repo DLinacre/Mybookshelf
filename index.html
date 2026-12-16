@@ -4,7 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#111814" />
-  <meta name="description" content="A quiet, private library for the stories of David Christopher Linacre." />
+  <meta name="description" content="A quiet, private bookshelf of free children's classics and books saved by David Christopher Linacre." />
+  <meta property="og:title" content="Mybookshelf — A little library of classics" />
+  <meta property="og:description" content="Explore a warm, animated bookshelf of free-to-read classics and your own locally saved books." />
+  <meta property="og:image" content="public/mybookshelf-banner.svg" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" type="image/svg+xml" href="public/favicon.svg" />
   <title>Mybookshelf — David Christopher Linacre</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,40 +26,50 @@
       </a>
       <div class="library-owner"><span class="owner-rule"></span><span>THE PRIVATE LIBRARY OF</span><strong>DAVID CHRISTOPHER LINACRE</strong><span class="owner-rule"></span></div>
       <div class="bar-actions">
-        <span class="book-count"><b id="book-count">02</b><span>STORIES</span></span>
+        <span class="book-count"><b id="book-count">06</b><span>BOOKS</span></span>
         <button class="add-book-button" id="open-add" type="button"><span aria-hidden="true">＋</span> Add a book</button>
       </div>
     </header>
 
     <section class="library-intro" aria-labelledby="library-heading">
       <div class="intro-copy">
-        <p class="eyebrow"><span class="eyebrow-star" aria-hidden="true">✳</span> A LIBRARY OF STORIES IN THE MAKING</p>
+        <p class="eyebrow"><span class="eyebrow-star" aria-hidden="true">✳</span> FREE CLASSICS & YOUR BOOKS</p>
         <h1 id="library-heading">Find your place<br /><em>between the pages.</em></h1>
-        <p class="intro-note">A quiet corner for stories, half-remembered mysteries and the words still waiting to be written.</p>
+        <p class="intro-note">Keep your own stories close, and wander into a beloved classic whenever you like.</p>
       </div>
       <div class="intro-aside" aria-hidden="true"><span class="aside-rule"></span><span>TAKE YOUR TIME</span><span class="aside-mark">❧</span></div>
     </section>
 
     <section class="collection" aria-label="Your book collection">
       <div class="collection-toolbar">
-        <div class="collection-tabs" role="group" aria-label="Filter stories">
-          <button type="button" class="filter-tab active" data-filter="all" aria-pressed="true">All stories <span id="all-count">02</span></button>
+        <div class="collection-tabs" role="group" aria-label="Filter books">
+          <button type="button" class="filter-tab active" data-filter="all" aria-pressed="true">All books <span id="all-count">06</span></button>
           <button type="button" class="filter-tab" data-filter="progress" aria-pressed="false">In progress</button>
           <button type="button" class="filter-tab" data-filter="ready" aria-pressed="false">Ready to begin</button>
         </div>
-        <label class="search-box">
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <span class="visually-hidden">Search titles, authors, or genres</span>
-          <input id="search-books" type="search" placeholder="Search your library" autocomplete="off" />
-          <kbd aria-hidden="true">/</kbd>
-        </label>
+        <div class="toolbar-tools">
+          <label class="sort-box">
+            <span class="visually-hidden">Sort books</span>
+            <select id="sort-books" aria-label="Sort books">
+              <option value="curated">Curated order</option>
+              <option value="title">Title A–Z</option>
+              <option value="author">Author A–Z</option>
+            </select>
+          </label>
+          <label class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <span class="visually-hidden">Search titles, authors, or genres</span>
+            <input id="search-books" type="search" placeholder="Search your library" autocomplete="off" />
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+        </div>
       </div>
 
       <div class="library-layout">
         <section class="bookcase-panel" aria-labelledby="shelf-heading">
           <div class="panel-heading">
             <div><p class="section-kicker">THE READING ROOM</p><h2 id="shelf-heading">On the shelves</h2></div>
-            <span class="matching-count" id="matching-count" aria-live="polite">02 titles</span>
+            <span class="matching-count" id="matching-count" aria-live="polite">06 titles</span>
           </div>
           <div class="bookcase-scene" aria-label="Select a book from the bookshelf">
             <div class="bookcase-glow" aria-hidden="true"></div>
@@ -76,31 +91,33 @@
         <aside class="book-detail" aria-labelledby="spotlight-title" aria-live="polite">
           <div class="detail-topline"><span>SELECTED VOLUME</span><span class="detail-ornament" aria-hidden="true">✳</span></div>
           <div class="spotlight-cover" id="spotlight-cover" aria-hidden="true">
+            <img class="spotlight-cover-image" id="spotlight-cover-image" src="https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg" alt="" loading="lazy" />
             <div class="spotlight-cover-shade"></div>
-            <span class="spotlight-author-label">A NOVEL BY</span>
+            <span class="spotlight-author-label">BY</span>
             <span class="spotlight-author" id="spotlight-author">David Christopher Linacre</span>
             <span class="spotlight-glyph" aria-hidden="true">✳</span>
-            <span class="spotlight-cover-title" id="spotlight-cover-title">The Wife He Buried</span>
-            <span class="spotlight-cover-caption" id="spotlight-cover-caption">A STORY TAKING SHAPE</span>
+            <span class="spotlight-cover-title" id="spotlight-cover-title">Alice's Adventures in Wonderland</span>
+            <span class="spotlight-cover-caption" id="spotlight-cover-caption">FREE ONLINE EDITION</span>
           </div>
           <div class="detail-copy">
-            <p class="detail-status"><span class="status-dot" aria-hidden="true"></span><span id="spotlight-status">Opening pages · in progress</span></p>
-            <h3 id="spotlight-title">The Wife He Buried</h3>
-            <p class="detail-byline">by <span id="spotlight-byline">David Christopher Linacre</span></p>
-            <p class="detail-genre" id="spotlight-genre">Psychological thriller</p>
-            <p class="detail-blurb" id="spotlight-blurb">She attended her own funeral. Now she knows who wanted her dead.</p>
-            <button class="open-selected-button" id="open-selected-book" type="button">Open this story <span aria-hidden="true">↗</span></button>
-            <p class="detail-privacy"><span aria-hidden="true">⌑</span> Your writing stays in this browser.</p>
+            <p class="detail-status"><span class="status-dot" aria-hidden="true"></span><span id="spotlight-status">Free online edition · Project Gutenberg</span></p>
+            <h3 id="spotlight-title">Alice's Adventures in Wonderland</h3>
+            <p class="detail-byline">by <span id="spotlight-byline">Lewis Carroll</span></p>
+            <p class="detail-genre" id="spotlight-genre">Fantasy · children's classic</p>
+            <p class="detail-blurb" id="spotlight-blurb">Alice follows a hurried White Rabbit into a wonderfully topsy-turvy world of riddles, strange creatures and playful logic.</p>
+            <button class="open-selected-button" id="open-selected-book" type="button" hidden>Open this book <span aria-hidden="true">↗</span></button>
+            <a class="open-selected-button read-free-link" id="read-free-online" href="https://www.gutenberg.org/cache/epub/11/pg11-images.html" target="_blank" rel="noopener noreferrer">Read free online <span aria-hidden="true">↗</span></a>
+            <p class="detail-privacy"><span aria-hidden="true">⌑</span> <span id="spotlight-footnote">Free online edition · opens at Project Gutenberg.</span></p>
           </div>
         </aside>
       </div>
       <div class="empty-state" id="empty-state" hidden>
-        <span class="empty-mark" aria-hidden="true">⌕</span><h3>No stories found</h3><p>Try a different title, author or filter.</p>
+        <span class="empty-mark" aria-hidden="true">⌕</span><h3>No books found</h3><p>Try a different title, author or filter.</p>
         <button type="button" id="clear-search">Clear search and filters</button>
       </div>
     </section>
 
-    <footer class="library-footer"><span>MADE FOR SLOW MORNINGS &amp; LATE CHAPTERS</span><span>PRIVATE BY DESIGN <i aria-hidden="true">·</i> SAVED ON THIS DEVICE</span></footer>
+    <footer class="library-footer"><span>MADE FOR SLOW MORNINGS &amp; LATE CHAPTERS</span><span><a href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">CLASSIC TEXTS VIA PROJECT GUTENBERG</a><i aria-hidden="true">·</i> PRIVATE BOOKS SAVED ON THIS DEVICE</span></footer>
   </main>
 
   <div class="modal-backdrop" id="reader-modal" aria-hidden="true">
@@ -111,19 +128,18 @@
         <div class="audio-brand"><span class="audio-glyph" aria-hidden="true">♫</span><span><b>AUDIOBOOK</b><small id="audio-caption" aria-live="polite" aria-atomic="true">Studio narration · English (UK)</small></span></div>
         <label class="audio-select"><span>NARRATOR</span><select id="narrator-select" aria-label="Choose narrator"></select></label>
         <label class="audio-select pace-select"><span>PACE</span><select id="audio-rate" aria-label="Narration speed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></label>
-        <audio id="studio-audio" controls preload="metadata" aria-label="The Wife He Buried audiobook opening pages">
-          <source src="public/audio/the-wife-he-buried-opening.mp3?v=2" type="audio/mpeg" />
+        <audio id="studio-audio" controls preload="metadata" aria-label="Audiobook narration">
           Your browser cannot play this audio. Try a current version of Chrome, Safari, Firefox or Edge.
         </audio>
         <button class="system-listen-button" id="system-listen" type="button" hidden><span id="system-listen-icon">▶</span><span id="system-listen-label">Listen to this book</span></button>
         <p class="audio-help" id="audio-help">Listen while following the text, or choose a voice available on your device.</p>
       </section>
       <div class="open-book-scene"><div class="open-book" id="open-book">
-        <div class="book-cover-page" id="cover-page"><div class="reader-cover-photo"></div><div class="reader-cover-shade"></div><span class="cover-overline">A NOVEL BY</span><h2 id="reader-author">David Christopher Linacre</h2><span class="cover-deco">✳</span><h3 id="reader-cover-title">The Wife He Buried</h3><span class="cover-caption" id="cover-caption">A STORY TAKING SHAPE</span></div>
-        <article class="paper-page"><span class="paper-grain"></span><div class="page-content"><span class="chapter-kicker" id="chapter-kicker">PROLOGUE</span><h1 id="reader-title">The Wife He Buried</h1><span class="page-rule"></span><div class="chapter-copy" id="chapter-copy"></div></div><span class="page-number" id="page-number">01</span></article>
+        <div class="book-cover-page" id="cover-page"><div class="reader-cover-photo"></div><div class="reader-cover-shade"></div><span class="cover-overline">A BOOK BY</span><h2 id="reader-author">David Christopher Linacre</h2><span class="cover-deco">✳</span><h3 id="reader-cover-title">Your book</h3><span class="cover-caption" id="cover-caption">READY TO READ</span></div>
+        <article class="paper-page"><span class="paper-grain"></span><div class="page-content"><span class="chapter-kicker" id="chapter-kicker">FIRST PAGES</span><h1 id="reader-title">Your book</h1><span class="page-rule"></span><div class="chapter-copy" id="chapter-copy"></div></div><span class="page-number" id="page-number">01</span></article>
       </div></div>
       <div class="reader-controls"><button id="prev-page" aria-label="Previous page">← <span>PREV</span></button><label class="chapter-jump"><span class="visually-hidden">Jump to a chapter</span><select id="chapter-jump" aria-label="Jump to chapter"></select></label><div class="page-progress"><b id="page-progress">01</b><i><span id="progress-fill"></span></i><b id="total-pages">01</b></div><button id="next-page" aria-label="Next page"><span>NEXT</span> →</button></div>
-      <div class="reader-foot"><span class="reader-book-label" id="reader-title-foot">THE WIFE HE BURIED</span><div class="reader-font-controls" aria-label="Reading text size"><span>TEXT</span><button id="font-smaller" type="button" aria-label="Make reading text smaller">A−</button><b id="font-size-label">15 px</b><button id="font-larger" type="button" aria-label="Make reading text larger">A+</button></div><button data-close-reader>RETURN TO THE SHELF ↑</button></div>
+      <div class="reader-foot"><span class="reader-book-label" id="reader-title-foot">YOUR BOOK</span><div class="reader-font-controls" aria-label="Reading text size"><span>TEXT</span><button id="font-smaller" type="button" aria-label="Make reading text smaller">A−</button><b id="font-size-label">15 px</b><button id="font-larger" type="button" aria-label="Make reading text larger">A+</button></div><button data-close-reader>RETURN TO THE SHELF ↑</button></div>
     </section>
   </div>
 
@@ -134,9 +150,9 @@
       <h2 id="add-heading">Give it a <em>title.</em></h2>
       <p class="form-intro">A working title is enough. Add the first pages now or leave them for another day.</p>
       <form id="add-book-form">
-        <label for="book-title">BOOK TITLE <span>*</span></label><input id="book-title" name="title" maxlength="70" placeholder="The name of your story" required />
-        <div class="form-split"><div><label for="book-author">AUTHOR / PEN NAME</label><input id="book-author" name="author" maxlength="60" placeholder="David Christopher Linacre" /></div><div><label for="book-genre">GENRE</label><select id="book-genre" name="genre"><option>Novel</option><option>Thriller</option><option>Romance</option><option>Fantasy</option><option>Non-fiction</option><option>Poetry</option><option>Other</option></select></div></div>
-        <label for="book-blurb">A SHORT NOTE <span class="optional">OPTIONAL</span></label><textarea id="book-blurb" name="blurb" rows="2" maxlength="180" placeholder="A sentence about this story"></textarea>
+        <label for="book-title">BOOK TITLE <span>*</span></label><input id="book-title" name="title" maxlength="70" placeholder="The title of a book" required />
+        <div class="form-split"><div><label for="book-author">AUTHOR / PEN NAME</label><input id="book-author" name="author" maxlength="60" placeholder="David Christopher Linacre" /></div><div><label for="book-genre">GENRE</label><select id="book-genre" name="genre"><option>Novel</option><option>Children's classic</option><option>Thriller</option><option>Romance</option><option>Fantasy</option><option>Non-fiction</option><option>Poetry</option><option>Other</option></select></div></div>
+        <label for="book-blurb">A SHORT NOTE <span class="optional">OPTIONAL</span></label><textarea id="book-blurb" name="blurb" rows="2" maxlength="180" placeholder="A short note about this book"></textarea>
         <label for="book-manuscript">FIRST PAGES <span class="optional">OPTIONAL · SAVED IN THIS BROWSER</span></label><textarea id="book-manuscript" name="manuscript" rows="5" placeholder="Paste an opening, a chapter, or a few first lines. Separate paragraphs with a blank line."></textarea>
         <p class="privacy-note">⌑ &nbsp; Your books stay in this browser; they aren't uploaded or synced.</p>
         <div class="form-actions"><button type="button" class="cancel-button" data-close-add>Cancel</button><button type="submit" class="submit-button">Put it on the shelf <span>↗</span></button></div>
