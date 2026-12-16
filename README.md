@@ -9,6 +9,8 @@ A small private-library experience for the books you are writing. The room is re
 - New books and their opening text are saved in this browser's local storage. They are not uploaded to a server or shared across devices.
 - Open books from either the shelves or the collection cards. Use the page controls or left/right arrow keys to turn pages.
 - The shelf responds to pointer movement and book hover, and respects reduced-motion preferences.
+- The current prologue of *The Wife He Buried* has a studio-narrated UK English audiobook sample with native play, seek, volume, and playback-speed controls. It is an opening excerpt, not a complete audiobook; the rest can be narrated as chapters are finished.
+- Other manuscripts can be read aloud with English voices available in the listener's browser or operating system; those voices vary by device.
 
 ## Run locally
 

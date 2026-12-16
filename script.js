@@ -27,6 +27,16 @@ let pages = [];
 let activePage = 0;
 let priorFocus = null;
 let toastTimer;
+let currentBook = null;
+let narratorVoices = [];
+let spokenSegments = [];
+let spokenSegmentIndex = 0;
+let systemNarrationActive = false;
+let readerFontSize = 15;
+try {
+  const savedFontSize = Number(localStorage.getItem('mybookshelf-reader-font-size'));
+  if (savedFontSize >= 12 && savedFontSize <= 27) readerFontSize = savedFontSize;
+} catch { /* Use the accessible default size. */ }
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -98,6 +108,7 @@ function showModal(modal) {
   modal.querySelector('button,input,textarea,select')?.focus();
 }
 function hideModal(modal) {
+  if (modal.id === 'reader-modal') stopNarration();
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
@@ -108,8 +119,155 @@ function openAddModal() {
   document.querySelector('#book-author').value = AUTHOR_NAME;
   showModal(document.querySelector('#add-modal'));
 }
+function refreshNarratorChoices() {
+  const select = document.querySelector('#narrator-select');
+  if (!select) return;
+  const oldChoice = select.value;
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  const allVoices = synth ? synth.getVoices() : [];
+  narratorVoices = allVoices.filter(voice => /^en([_-]|$)/i.test(voice.lang));
+  const scoreVoice = voice => {
+    const name = voice.name.toLowerCase();
+    return (voice.lang.toLowerCase().startsWith('en-gb') ? 20 : 0)
+      + (/natural|neural|online/.test(name) ? 12 : 0)
+      + (/female|woman|sonia|libby|maisie|susan|jenny|emma|aria|samantha/.test(name) ? 5 : 0)
+      + (voice.localService ? 1 : 0);
+  };
+  narratorVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  select.replaceChildren();
+  if (currentBook?.featured) {
+    const studio = new Option('Studio narrator · English (UK)', 'studio');
+    select.add(studio);
+  }
+  if (narratorVoices.length) {
+    narratorVoices.forEach((voice, index) => {
+      const language = voice.lang ? voice.lang.replace('_', '-') : 'English';
+      select.add(new Option(`${voice.name} · ${language}`, `device-${index}`));
+    });
+  } else {
+    select.add(new Option(synth ? 'Device default English voice' : 'Voice playback unavailable', 'device-default'));
+  }
+  if (currentBook?.featured && (!oldChoice || oldChoice === 'studio' || ![...select.options].some(option => option.value === oldChoice))) {
+    select.value = 'studio';
+  } else if ([...select.options].some(option => option.value === oldChoice)) {
+    select.value = oldChoice;
+  } else {
+    select.value = narratorVoices.length ? 'device-0' : (currentBook?.featured ? 'studio' : 'device-default');
+  }
+  select.disabled = !synth && Boolean(currentBook?.featured);
+  applyNarrationMode();
+}
+function applyNarrationMode() {
+  if (!currentBook) return;
+  const choice = document.querySelector('#narrator-select').value;
+  const useStudio = Boolean(currentBook.featured && choice === 'studio');
+  const audio = document.querySelector('#studio-audio');
+  const systemButton = document.querySelector('#system-listen');
+  const caption = document.querySelector('#audio-caption');
+  const help = document.querySelector('#audio-help');
+  audio.hidden = !useStudio;
+  systemButton.hidden = useStudio;
+  const hasText = (currentBook.chapters || []).some(chapter => String(chapter.text || '').trim());
+  systemButton.disabled = !hasText || !('speechSynthesis' in window);
+  if (useStudio) {
+    caption.textContent = 'Studio narrator · English (UK)';
+    help.textContent = 'The current prologue, narrated in a warm UK voice. Keep the text open and follow along.';
+  } else {
+    const voiceIndex = Number(choice.replace('device-', ''));
+    const voice = Number.isInteger(voiceIndex) ? narratorVoices[voiceIndex] : null;
+    const voiceName = voice?.name || 'your device’s default voice';
+    caption.textContent = `Device voice · ${voiceName}`;
+    help.textContent = hasText
+      ? 'Using a voice available on this device. Voice quality and availability depend on your browser and operating system.'
+      : 'Add some manuscript pages before listening to this book.';
+  }
+}
+function stopNarration() {
+  const audio = document.querySelector('#studio-audio');
+  if (audio && !audio.paused) audio.pause();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  systemNarrationActive = false;
+  spokenSegments = [];
+  spokenSegmentIndex = 0;
+  const button = document.querySelector('#system-listen');
+  if (button) {
+    document.querySelector('#system-listen-icon').textContent = '▶';
+    document.querySelector('#system-listen-label').textContent = 'Listen to this book';
+  }
+}
+function splitForSpeech(text, maxLength = 650) {
+  const sentences = String(text).replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+[”’\"']?|[^.!?]+$/g) || [String(text)];
+  const chunks = [];
+  let chunk = '';
+  for (const sentence of sentences) {
+    const next = `${chunk}${chunk ? ' ' : ''}${sentence.trim()}`;
+    if (chunk && next.length > maxLength) { chunks.push(chunk); chunk = sentence.trim(); }
+    else chunk = next;
+  }
+  if (chunk) chunks.push(chunk);
+  return chunks;
+}
+function speakNextSegment() {
+  if (!systemNarrationActive || spokenSegmentIndex >= spokenSegments.length) {
+    systemNarrationActive = false;
+    document.querySelector('#system-listen-icon').textContent = '↻';
+    document.querySelector('#system-listen-label').textContent = 'Listen again';
+    document.querySelector('#audio-caption').textContent = 'End of this reading.';
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(spokenSegments[spokenSegmentIndex]);
+  const choice = document.querySelector('#narrator-select').value;
+  const voiceIndex = Number(choice.replace('device-', ''));
+  const voice = Number.isInteger(voiceIndex) ? narratorVoices[voiceIndex] : null;
+  if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
+  else utterance.lang = 'en-GB';
+  utterance.rate = Number(document.querySelector('#audio-rate').value);
+  utterance.pitch = 1;
+  utterance.onend = () => { spokenSegmentIndex += 1; speakNextSegment(); };
+  utterance.onerror = event => {
+    if (event.error !== 'canceled' && event.error !== 'interrupted') {
+      systemNarrationActive = false;
+      document.querySelector('#audio-caption').textContent = 'This device could not start its selected voice. Try another narrator.';
+      document.querySelector('#system-listen-icon').textContent = '▶';
+      document.querySelector('#system-listen-label').textContent = 'Try listening again';
+    }
+  };
+  window.speechSynthesis.speak(utterance);
+}
+function toggleSystemNarration() {
+  if (!('speechSynthesis' in window)) return;
+  const synth = window.speechSynthesis;
+  if (synth.speaking && !synth.paused) {
+    synth.pause();
+    document.querySelector('#system-listen-icon').textContent = '▶';
+    document.querySelector('#system-listen-label').textContent = 'Resume narration';
+    document.querySelector('#audio-caption').textContent = 'Narration paused.';
+    return;
+  }
+  if (synth.paused) {
+    synth.resume();
+    document.querySelector('#system-listen-icon').textContent = 'Ⅱ';
+    document.querySelector('#system-listen-label').textContent = 'Pause narration';
+    return;
+  }
+  const chapters = Array.isArray(currentBook?.chapters) ? currentBook.chapters : [];
+  const manuscript = chapters.map(chapter => `${chapter.title || ''}. ${chapter.text || ''}`).join('\n\n').trim();
+  if (!manuscript) { showToast('Add some pages to this book before listening.'); return; }
+  spokenSegments = splitForSpeech(`${currentBook.title}. By ${currentBook.author || AUTHOR_NAME}. ${manuscript}`);
+  spokenSegmentIndex = 0;
+  systemNarrationActive = true;
+  document.querySelector('#system-listen-icon').textContent = 'Ⅱ';
+  document.querySelector('#system-listen-label').textContent = 'Pause narration';
+  document.querySelector('#audio-caption').textContent = 'Narration playing from a voice on this device.';
+  speakNextSegment();
+}
 function openReader(book) {
   const modal = document.querySelector('#reader-modal');
+  const studioAudio = document.querySelector('#studio-audio');
+  stopNarration();
+  studioAudio.pause();
+  studioAudio.currentTime = 0;
+  currentBook = book;
   const cover = document.querySelector('#cover-page');
   cover.classList.toggle('cover-featured', Boolean(book.featured));
   cover.style.setProperty('--cover-color', book.color || '#79463c');
@@ -131,14 +289,21 @@ function openReader(book) {
   });
   activePage = 0;
   renderReaderPage();
+  refreshNarratorChoices();
   document.querySelector('#open-book').classList.remove('open-once');
   showModal(modal);
   requestAnimationFrame(() => document.querySelector('#open-book').classList.add('open-once'));
+}
+function applyReaderFontSize() {
+  document.querySelector('#chapter-copy').style.setProperty('--reader-text-size', `${readerFontSize}px`);
+  document.querySelector('#font-size-label').textContent = `${readerFontSize} px`;
+  try { localStorage.setItem('mybookshelf-reader-font-size', String(readerFontSize)); } catch { /* Keep the current session setting. */ }
 }
 function renderReaderPage() {
   const page = pages[activePage];
   document.querySelector('#chapter-kicker').textContent = `${page.title}${activePage ? ' · CONTINUED' : ''}`.toUpperCase();
   document.querySelector('#chapter-copy').innerHTML = page.paragraphs.map(paragraph => `<p>${escapeHTML(paragraph)}</p>`).join('');
+  applyReaderFontSize();
   const current = String(activePage + 1).padStart(2, '0');
   document.querySelector('#page-number').textContent = current;
   document.querySelector('#page-progress').textContent = current;
@@ -156,6 +321,33 @@ document.querySelectorAll('[data-close-reader]').forEach(button => button.addEve
 document.querySelectorAll('.modal-backdrop').forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) hideModal(modal); }));
 document.querySelector('#prev-page').addEventListener('click', () => { if (activePage > 0) { activePage--; renderReaderPage(); } });
 document.querySelector('#next-page').addEventListener('click', () => { if (activePage < pages.length - 1) { activePage++; renderReaderPage(); } });
+document.querySelector('#font-smaller').addEventListener('click', () => { readerFontSize = Math.max(12, readerFontSize - 1); applyReaderFontSize(); });
+document.querySelector('#font-larger').addEventListener('click', () => { readerFontSize = Math.min(27, readerFontSize + 1); applyReaderFontSize(); });
+document.querySelector('#system-listen').addEventListener('click', toggleSystemNarration);
+document.querySelector('#narrator-select').addEventListener('change', () => {
+  stopNarration();
+  const audio = document.querySelector('#studio-audio');
+  audio.currentTime = 0;
+  applyNarrationMode();
+});
+document.querySelector('#audio-rate').addEventListener('change', event => {
+  document.querySelector('#studio-audio').playbackRate = Number(event.target.value);
+  if (systemNarrationActive) {
+    document.querySelector('#audio-caption').textContent = 'Playback pace updated; it takes effect on the next narration segment.';
+  }
+});
+document.querySelector('#studio-audio').addEventListener('play', () => {
+  document.querySelector('#audio-caption').textContent = 'Studio narration playing · English (UK).';
+});
+document.querySelector('#studio-audio').addEventListener('pause', event => {
+  if (!event.target.ended && currentBook?.featured) document.querySelector('#audio-caption').textContent = 'Studio narration paused.';
+});
+document.querySelector('#studio-audio').addEventListener('ended', () => {
+  document.querySelector('#audio-caption').textContent = 'End of the available prologue recording.';
+});
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => { if (currentBook) refreshNarratorChoices(); };
+}
 document.querySelector('#add-book-form').addEventListener('submit', event => {
   event.preventDefault();
   const form = new FormData(event.currentTarget);

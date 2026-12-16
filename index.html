@@ -46,12 +46,23 @@
     <section class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-title">
       <button class="modal-x" data-close-reader aria-label="Close reader">×</button>
       <div class="reader-topline"><span>MYBOOKSHELF <i>/</i> OPEN BOOK</span><span class="reading-status"><i></i><b id="reader-status">OPENING PAGES</b></span></div>
+      <section class="audio-dock" aria-label="Audiobook controls">
+        <div class="audio-brand"><span class="audio-glyph" aria-hidden="true">♫</span><span><b>AUDIOBOOK</b><small id="audio-caption" aria-live="polite" aria-atomic="true">Studio narration · English (UK)</small></span></div>
+        <label class="audio-select"><span>NARRATOR</span><select id="narrator-select" aria-label="Choose narrator"></select></label>
+        <label class="audio-select pace-select"><span>PACE</span><select id="audio-rate" aria-label="Narration speed"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select></label>
+        <audio id="studio-audio" controls preload="metadata" aria-label="The Wife He Buried audiobook opening pages">
+          <source src="public/audio/the-wife-he-buried-opening.mp3" type="audio/mpeg" />
+          Your browser cannot play this audio. Try a current version of Chrome, Safari, Firefox or Edge.
+        </audio>
+        <button class="system-listen-button" id="system-listen" type="button" hidden><span id="system-listen-icon">▶</span><span id="system-listen-label">Listen to this book</span></button>
+        <p class="audio-help" id="audio-help">Listen while following the text, or choose a voice available on your device.</p>
+      </section>
       <div class="open-book-scene"><div class="open-book" id="open-book">
         <div class="book-cover-page" id="cover-page"><div class="reader-cover-photo"></div><div class="reader-cover-shade"></div><span class="cover-overline">A NOVEL BY</span><h2 id="reader-author">David Christopher Linacre</h2><span class="cover-deco">✳</span><h3 id="reader-cover-title">The Wife He Buried</h3><span class="cover-caption">A STORY OF LOVE, LIES &amp; THE LIVING DEAD</span></div>
         <article class="paper-page"><span class="paper-grain"></span><div class="page-content"><span class="chapter-kicker" id="chapter-kicker">PROLOGUE</span><h1 id="reader-title">The Wife He Buried</h1><span class="page-rule"></span><div class="chapter-copy" id="chapter-copy"></div></div><span class="page-number" id="page-number">01</span></article>
       </div></div>
       <div class="reader-controls"><button id="prev-page" aria-label="Previous page">← <span>PREV</span></button><div class="page-progress"><b id="page-progress">01</b><i><span id="progress-fill"></span></i><b id="total-pages">01</b></div><button id="next-page" aria-label="Next page"><span>NEXT</span> →</button></div>
-      <div class="reader-foot"><span id="reader-title-foot">THE WIFE HE BURIED</span><button data-close-reader>RETURN TO THE SHELF ↑</button></div>
+      <div class="reader-foot"><span class="reader-book-label" id="reader-title-foot">THE WIFE HE BURIED</span><div class="reader-font-controls" aria-label="Reading text size"><span>TEXT</span><button id="font-smaller" type="button" aria-label="Make reading text smaller">A−</button><b id="font-size-label">15 px</b><button id="font-larger" type="button" aria-label="Make reading text larger">A+</button></div><button data-close-reader>RETURN TO THE SHELF ↑</button></div>
     </section>
   </div>
 
