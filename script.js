@@ -38,6 +38,7 @@ let readerAnchor = null;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const statusName = value => ({ ready: 'Ready to begin', 'in-progress': 'In progress', finished: 'Finished', paused: 'Paused' })[value] || 'Ready to begin';
 const savedOnDevice = () => STORE.mode !== 'memory';
+const hasSpeechSynthesis = () => typeof window.speechSynthesis === 'object' && window.speechSynthesis !== null;
 const personalSaveToast = message => savedOnDevice() ? message : `${message} It is only in this tab for now; download a backup before leaving.`;
 
 function getProgressMap() { return state.readingProgress && typeof state.readingProgress === 'object' ? state.readingProgress : {}; }
@@ -291,11 +292,12 @@ function openReader(book) {
 }
 function stopNarration() {
   speechEpoch++; speechActive = false;
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (hasSpeechSynthesis()) window.speechSynthesis.cancel();
   $('#system-listen-icon').textContent = '▶'; $('#system-listen-label').textContent = 'Play from this page'; $('#stop-narration').disabled = true;
 }
 function refreshVoiceChoices() {
-  if (!('speechSynthesis' in window)) { $('#audio-caption').textContent = 'Speech synthesis is not available in this browser.'; $('#system-listen').disabled = true; $('#repeat-chapter').disabled = true; $('#stop-narration').disabled = true; return; }
+  if (!hasSpeechSynthesis()) { $('#audio-caption').textContent = 'Speech synthesis is not available in this browser.'; $('#narrator-select').disabled = true; $('#system-listen').disabled = true; $('#repeat-chapter').disabled = true; $('#stop-narration').disabled = true; return; }
+  $('#narrator-select').disabled = false;
   voiceList = window.speechSynthesis.getVoices(); $('#system-listen').disabled = false; $('#repeat-chapter').disabled = false; const select = $('#narrator-select'); const old = select.value;
   select.replaceChildren(); if (!voiceList.length) select.add(new Option('Default device voice', 'default'));
   voiceList.forEach((voice, index) => select.add(new Option(`${voice.name}${voice.lang ? ` · ${voice.lang}` : ''}`, String(index))));
@@ -313,7 +315,7 @@ function speakCurrentPage(epoch) {
   window.speechSynthesis.speak(utterance);
 }
 function toggleNarration() {
-  if (!('speechSynthesis' in window)) { showToast('Speech synthesis is not available in this browser.'); return; }
+  if (!hasSpeechSynthesis()) { showToast('Speech synthesis is not available in this browser.'); return; }
   if (speechActive && window.speechSynthesis.paused) {
     window.speechSynthesis.resume(); $('#system-listen-icon').textContent = 'Ⅱ'; $('#system-listen-label').textContent = 'Pause read aloud'; return;
   }
@@ -486,7 +488,7 @@ const scene = $('.bookcase-scene');
 scene.addEventListener('pointermove', event => { if (event.pointerType === 'touch' || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const bounds = scene.getBoundingClientRect(); $('#bookcase').style.setProperty('--tilt', `${((event.clientX - bounds.left) / bounds.width - .5) * -2.6}deg`); });
 scene.addEventListener('pointerleave', () => $('#bookcase').style.setProperty('--tilt', '0deg'));
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (currentBook && modalOpen($('#reader-modal'))) { readerAnchor = pageAnchor(); paginateCurrentBook(); } }, 180); });
-if ('speechSynthesis' in window) { window.speechSynthesis.onvoiceschanged = refreshVoiceChoices; }
+if (hasSpeechSynthesis()) { window.speechSynthesis.onvoiceschanged = refreshVoiceChoices; }
 
 async function initialize() {
   try {

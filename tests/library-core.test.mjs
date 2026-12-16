@@ -76,6 +76,19 @@ test('backup validates version, keeps manuscripts, and does not overwrite merge 
   assert.equal(duplicateKey(book), duplicateKey(personalBook({ title: '  a winter book ', author: 'A. Reader' })));
 });
 
+test('backup validation rejects malformed progress and preferences and drops unrelated state keys', () => {
+  const book = personalBook();
+  const backup = createBackup({ books: [book], readingProgress: { [book.id]: { chapterIndex: 1, offset: 12, percentage: 0.4, pageIndex: 2, updatedAt: 100 }, 'not-in-backup': { percentage: 0.9 } }, preferences: { fontSize: 20, lineSpacing: 'relaxed', pageTone: 'night', wide: true, focus: false, unexpected: 'ignored' } });
+  const parsed = validateBackup(backup);
+  assert.deepEqual(parsed.readingProgress, { [book.id]: { chapterIndex: 1, offset: 12, percentage: 0.4, pageIndex: 2, updatedAt: 100 } });
+  assert.deepEqual(parsed.preferences, { fontSize: 20, lineSpacing: 'relaxed', pageTone: 'night', wide: true, focus: false });
+  assert.throws(() => validateBackup({ ...backup, readingProgress: { [book.id]: { percentage: 3 } } }), /between 0 and 1/);
+  assert.throws(() => validateBackup({ ...backup, readingProgress: { [book.id]: { pageIndex: -1 } } }), /non-negative whole number/);
+  assert.throws(() => validateBackup({ ...backup, preferences: { pageTone: 'unknown' } }), /not supported/);
+  assert.throws(() => validateBackup({ ...backup, preferences: { wide: 'yes' } }), /true or false/);
+  assert.equal(validateBackup({ ...backup, preferences: { fontSize: 99 } }).preferences.fontSize, 28);
+});
+
 test('paragraph ranges and measured pagination preserve every source character exactly once', () => {
   const source = 'A short opening.\n\nA very long paragraph with emoji 📚, punctuation, and words that must not be dropped or repeated.\n\nLast line.';
   const paragraphs = paragraphRanges(source);

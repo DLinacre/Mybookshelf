@@ -121,14 +121,66 @@ export function validatePersonalBooks(value) {
   return normalized;
 }
 
+function validateReadingProgress(value, books) {
+  if (value === undefined) return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Reading positions must be an object.');
+  const bookIds = new Set(books.map(book => book.id));
+  const progress = {};
+  for (const [id, item] of Object.entries(value)) {
+    if (!bookIds.has(id)) continue;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new TypeError(`The saved position for “${id}” is invalid.`);
+    const normalized = {};
+    for (const key of ['chapterIndex', 'offset', 'pageIndex']) {
+      if (item[key] === undefined) continue;
+      if (!Number.isSafeInteger(item[key]) || item[key] < 0) throw new TypeError(`The saved ${key} for “${id}” must be a non-negative whole number.`);
+      normalized[key] = item[key];
+    }
+    if (item.percentage !== undefined) {
+      if (typeof item.percentage !== 'number' || !Number.isFinite(item.percentage) || item.percentage < 0 || item.percentage > 1) throw new TypeError(`The saved percentage for “${id}” must be between 0 and 1.`);
+      normalized.percentage = item.percentage;
+    }
+    if (item.updatedAt !== undefined) {
+      if (typeof item.updatedAt !== 'number' || !Number.isFinite(item.updatedAt) || item.updatedAt < 0) throw new TypeError(`The saved timestamp for “${id}” is invalid.`);
+      normalized.updatedAt = item.updatedAt;
+    }
+    progress[id] = normalized;
+  }
+  return progress;
+}
+
+function validateReaderPreferences(value) {
+  if (value === undefined) return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError('Reader preferences must be an object.');
+  const preferences = {};
+  if (value.fontSize !== undefined) {
+    if (typeof value.fontSize !== 'number' || !Number.isFinite(value.fontSize)) throw new TypeError('Reader text size must be a number.');
+    preferences.fontSize = Math.max(14, Math.min(28, value.fontSize));
+  }
+  if (value.lineSpacing !== undefined) {
+    if (!['comfortable', 'relaxed', 'compact'].includes(value.lineSpacing)) throw new TypeError('Reader line spacing is not supported.');
+    preferences.lineSpacing = value.lineSpacing;
+  }
+  if (value.pageTone !== undefined) {
+    if (!['paper', 'night'].includes(value.pageTone)) throw new TypeError('Reader page tone is not supported.');
+    preferences.pageTone = value.pageTone;
+  }
+  for (const key of ['wide', 'focus']) {
+    if (value[key] !== undefined) {
+      if (typeof value[key] !== 'boolean') throw new TypeError(`Reader preference “${key}” must be true or false.`);
+      preferences[key] = value[key];
+    }
+  }
+  return preferences;
+}
+
 export function validateBackup(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('Choose a Mybookshelf JSON backup.');
   if (data.format !== BACKUP_FORMAT || data.version !== BACKUP_VERSION) throw new TypeError('This backup format or version is not supported.');
   const books = validatePersonalBooks(data.books);
-  const progress = data.readingProgress && typeof data.readingProgress === 'object' && !Array.isArray(data.readingProgress) ? data.readingProgress : {};
-  const preferences = data.preferences && typeof data.preferences === 'object' && !Array.isArray(data.preferences) ? data.preferences : {};
-  const hiddenBuiltIns = Array.isArray(data.hiddenBuiltIns) ? data.hiddenBuiltIns.filter(id => BUILT_IN_BOOKS.some(book => book.id === id)) : [];
-  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: typeof data.createdAt === 'string' ? data.createdAt : '', books, readingProgress: progress, preferences, hiddenBuiltIns };
+  const readingProgress = validateReadingProgress(data.readingProgress, books);
+  const preferences = validateReaderPreferences(data.preferences);
+  const hiddenBuiltIns = Array.isArray(data.hiddenBuiltIns) ? [...new Set(data.hiddenBuiltIns.filter(id => BUILT_IN_BOOKS.some(book => book.id === id)))] : [];
+  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: typeof data.createdAt === 'string' ? data.createdAt : '', books, readingProgress, preferences, hiddenBuiltIns };
 }
 
 export function createBackup({ books, readingProgress = {}, preferences = {}, hiddenBuiltIns = [] }) {
