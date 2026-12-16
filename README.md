@@ -11,15 +11,17 @@
   <strong>Private, browser-local additions</strong>
 </p>
 
-## Screenshots
+## Interface previews
 
-### Desktop
+These are authored SVG design mockups, **not screenshots captured from a running browser**.
 
-![Desktop preview of the Mybookshelf library, with the animated shelf and selected classic](docs/assets/desktop-preview.svg)
+### Desktop concept
 
-### Mobile
+![Illustrated desktop concept of the Mybookshelf library](docs/assets/desktop-preview.svg)
 
-![Mobile preview showing the responsive shelf and book details](docs/assets/mobile-preview.svg)
+### Mobile concept
+
+![Illustrated mobile concept showing the responsive shelf and book details](docs/assets/mobile-preview.svg)
 
 ## The library
 
@@ -34,42 +36,52 @@ Browse six popular children's classics. Select a spine to explore its details, t
 | *The Wind in the Willows* | Kenneth Grahame | [Read online](https://www.gutenberg.org/cache/epub/27805/pg27805-images.html) |
 | *Little Women* | Louisa May Alcott | [Read online](https://www.gutenberg.org/cache/epub/514/pg514-images.html) |
 
-Project Gutenberg states that its editions are free and identifies these texts as public domain in the United States. Copyright rules can vary by country; check local rules when redistributing or reusing a text.
+The editions above are served by Project Gutenberg. Copyright rules vary by country; check local rules when redistributing or reusing a text.
 
 ## Features
 
 - **A bookshelf with character:** three-dimensional woodwork, animated spines, pointer tilt, and reduced-motion support.
-- **Find a book quickly:** search titles, authors, genres, and descriptions; filter the collection; sort by curated order, title, or author.
-- **Bring your own books:** add a title, author, genre, note, and manuscript pages. Added books are saved in this browser only; they aren't uploaded or synced.
-- **Read comfortably:** a built-in page reader for your own manuscripts, saved page position, chapter navigation, adjustable text size, and available English device voices for text-to-speech.
-- **Keyboard friendly:** press `/` to focus search, use arrow keys to move among shelf spines, and use left/right arrows in the reader.
-- **Responsive and accessible:** mobile layout, visible focus states, descriptive controls, dialog focus management, and reduced-motion preferences.
+- **Organize and find:** filter by reading status or collection; search title, author, genre, collection, and description; sort by title, author, recently added, or progress; switch between the illustrated shelf and a compact list.
+- **Manage personal books:** add and edit metadata and multiple manuscript chapters, track status and collections, and explicitly confirm deletion. The six built-in editions are protected; hide and restore them instead.
+- **Back up and restore:** download a versioned JSON backup containing personal books, full chapter text, reading positions, reader preferences, and hidden classics. Restore validates and previews first; merge skips duplicate title-and-author pairs, while replace requires an extra confirmation. JSON backups are not encrypted.
+- **Read your own manuscripts:** content-measured pages split at word boundaries, chapter navigation, saved chapter/offset progress, adjustable text size, line spacing, page tone, wide-page and distraction-free options.
+- **Read aloud:** uses the browser/device's Speech Synthesis voice and speed controls. It is generated speech—not a recorded audiobook—and voice availability and pronunciation vary. Some browser/device voice services may process text remotely; review that provider's privacy settings.
+- **Keyboard and mobile support:** skip link, visible focus, labelled dialogs and controls, focus management, `/` search shortcut, arrow-key reader navigation, responsive layouts, and reduced-motion support.
+- **Optional offline shell:** the service worker caches only the app shell. Your local books stay in browser storage; Project Gutenberg editions and cover art still require a connection.
 
-## Run locally
+## Run and test locally
 
-Requires Node.js for the static build. To preview the source directly, run:
+Requires Node.js. Serve the source over HTTP (ES modules and service workers do not work reliably from a `file://` URL):
 
 ```sh
 python3 -m http.server 5173 --bind 0.0.0.0
 ```
 
-Open `http://localhost:5173`. To prepare the static deployment bundle:
+Open `http://localhost:5173`. To run automated tests and prepare the deployment bundle:
 
 ```sh
+npm test
 npm run build
 ```
 
-The build output is written to `dist/`. Vercel can build the project with the same `npm run build` command.
+The static deployment output is written to `dist/`. The build uses an explicit allowlist; it does not copy the source `public/` folder wholesale. The tests check core library behavior and verify that notes, recordings, and unused personal artwork are absent from `dist/`.
 
 ## Project structure
 
-- `index.html` — library, book-add form, and reading dialog
-- `styles.css` — responsive visual design, animation, and reduced-motion rules
-- `script.js` — book catalog, local storage, search, sorting, reader, and interactions
-- `public/` — favicon and README banner; the project also keeps its separate authoring/audio assets here
-- `docs/assets/` — desktop and mobile interface previews used above
-- `notes/` — separate development notes for the author's writing projects; those projects are not built-in shelf titles
+- `index.html` — library, management forms, backup/restore, and reading dialog
+- `styles.css` — responsive visual design, bookshelf animation, reader preferences, and reduced-motion rules
+- `script.js` — browser UI, storage integration, pagination, and device speech
+- `library-core.mjs` — validation, backup format, filtering, and pagination logic
+- `library-store.mjs` — IndexedDB-first storage, localStorage fallback, and legacy migration
+- `build.mjs` — allow-listed static deployment bundle
+- `public/` — source assets; only the favicon and README banner are included in the production bundle
+- `tests/` — Node.js automated tests
+- `docs/assets/` — illustrative interface mockups used above
 
-## Privacy
+## Privacy and data safety
 
-The six classics link to Project Gutenberg. Books added by the visitor and manuscript text stay in the browser's local storage on that device. Clearing browser site data removes those local additions.
+Mybookshelf has no account, server-side library, cloud sync, or online backup. Personal books, manuscript text, reading positions, and settings are stored in this browser on this device (IndexedDB where available, with a localStorage fallback). They are not sent to Mybookshelf. Browser site-data cleanup, device loss, or browser failure can remove them, so keep your own downloaded backup. A backup is a readable, unencrypted JSON file; store it somewhere private.
+
+The app shell can be cached for offline launch. This does not back up or synchronize your books. Project Gutenberg links and remote cover images contact Project Gutenberg when requested; the manuscript contents are not sent with those requests. Fonts use local system stacks rather than a third-party font service.
+
+The production build omits the repository's authoring note, audio recordings, and unused personal cover artwork. This only controls what the current build deploys: it does **not** erase files or past revisions from the Git repository or its history. Repository access and visibility still govern source files and earlier commits; review them separately if that is a concern.

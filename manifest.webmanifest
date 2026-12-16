@@ -1,0 +1,13 @@
+{
+  "name": "Mybookshelf — A quiet, private library",
+  "short_name": "Mybookshelf",
+  "description": "A private bookshelf of free classics and books saved on your device.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111814",
+  "theme_color": "#111814",
+  "icons": [
+    { "src": "/public/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
