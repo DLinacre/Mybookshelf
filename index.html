@@ -3,82 +3,71 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#18211d" />
-  <meta name="description" content="A private 3D library for the books you write. Pick a book from your shelf and step inside its pages." />
-  <title>Mybookshelf — Your private library</title>
+  <meta name="theme-color" content="#111814" />
+  <meta name="description" content="David Christopher Linacre's private bookshelf: a quiet, 3D library for stories taking shape." />
+  <title>David Christopher Linacre — Mybookshelf</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient ambient-one" aria-hidden="true"></div><div class="ambient ambient-two" aria-hidden="true"></div>
-  <header class="topbar">
-    <a class="wordmark" href="#home" aria-label="Mybookshelf home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>my<span>bookshelf</span></span></a>
-    <nav class="topnav" aria-label="Main navigation"><a class="active" href="#library">My library <span class="nav-dot"></span></a><a href="#about">About</a></nav>
-    <div class="top-actions"><span class="shelf-count"><span class="count-dot"></span><span id="book-count">01</span> BOOK ON THE SHELF</span><button class="add-book-button" id="open-add"><span class="plus">+</span><span>Add a book</span></button></div>
-  </header>
+  <main class="library-world" id="home">
+    <div class="wall-panels" aria-hidden="true"></div>
+    <div class="window-light" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"></div>
+    <header class="library-bar">
+      <a class="wordmark" href="#home" aria-label="Mybookshelf home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>my<span>bookshelf</span></span></a>
+      <div class="library-owner"><span class="owner-line"></span><span>DAVID CHRISTOPHER LINACRE</span><span class="owner-line"></span></div>
+      <div class="bar-actions"><span class="book-count"><i></i><b id="book-count">01</b> STORY</span><button class="add-book-button" id="open-add"><span>＋</span> Add a book</button></div>
+    </header>
 
-  <main id="home">
-    <section class="welcome page-width" id="library">
-      <div class="welcome-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PRIVATE READING ROOM</div>
-        <h1>A quiet place<br />for your next <em>story.</em></h1>
-        <p class="welcome-text">Every book you make deserves a place of its own.<br class="desktop-only" /> Pull one from the shelf and step inside.</p>
-        <div class="welcome-meta"><span class="meta-icon">✳</span><span>YOUR COLLECTION <strong id="collection-count">01 BOOK</strong></span><span class="meta-separator"></span><span>ROOM <strong>NO. 01</strong></span></div>
-      </div>
-      <div class="room-note"><span class="room-note-icon">↘</span><span>Pick a book<br />to begin reading</span></div>
-      <div class="room-lamp" aria-hidden="true"><div class="lamp-shade"></div><div class="lamp-stem"></div><div class="lamp-base"></div><div class="lamp-glow"></div></div>
-    </section>
-
-    <section class="library-stage page-width" aria-label="Your 3D library bookshelf">
-      <div class="room-crown"><span>THE READING ROOM</span><span class="crown-center">✳ &nbsp; EST. TODAY &nbsp; ✳</span><span>NO. 01</span></div>
-      <div class="case-side case-left" aria-hidden="true"></div><div class="case-side case-right" aria-hidden="true"></div>
+    <section class="bookcase-scene" aria-label="David Christopher Linacre's 3D bookshelf">
+      <div class="scene-halo" aria-hidden="true"></div>
       <div class="bookcase" id="bookcase">
-        <div class="shelf-row shelf-row-top"><div class="shelf-books" id="shelf-top" aria-label="Upper shelf"></div><div class="shelf-board"></div><div class="shelf-edge"></div></div>
-        <div class="shelf-row shelf-row-bottom"><div class="shelf-books" id="shelf-bottom" aria-label="Lower shelf"></div><div class="shelf-board"></div><div class="shelf-edge"></div></div>
-        <div class="cabinet-plinth"><span>ALL STORIES BEGIN SOMEWHERE</span><span>✳</span><span>YOUR LIBRARY · 01</span></div>
+        <div class="crown"><span class="crown-line"></span><span>THE PRIVATE LIBRARY</span><span class="crown-ornament">✳</span><span class="crown-line"></span></div>
+        <div class="cabinet">
+          <div class="side-post post-left" aria-hidden="true"></div>
+          <div class="side-post post-right" aria-hidden="true"></div>
+          <div class="shelf shelf-one"><div class="shelf-board"></div><div class="shelf-row" id="shelf-top"></div><div class="bracket bracket-left"></div><div class="bracket bracket-right"></div></div>
+          <div class="shelf shelf-two"><div class="shelf-board"></div><div class="shelf-row" id="shelf-middle"></div><div class="bracket bracket-left"></div><div class="bracket bracket-right"></div></div>
+          <div class="shelf shelf-three"><div class="shelf-board"></div><div class="shelf-row" id="shelf-bottom"></div><div class="bracket bracket-left"></div><div class="bracket bracket-right"></div></div>
+          <div class="maker-plaque"><span class="plaque-star">✳</span><span>DAVID CHRISTOPHER LINACRE</span><span class="plaque-star">✳</span></div>
+          <div class="baseboard"></div>
+        </div>
       </div>
-      <div class="floor-shadow" aria-hidden="true"></div>
-      <div class="stage-caption"><span><span class="caption-dot"></span> YOUR BOOKS</span><span>ONE SHELF AT A TIME</span></div>
+      <div class="floor-reflection" aria-hidden="true"></div>
+      <div class="scene-hint"><span class="hint-key">↗</span><span>SELECT A BOOK TO OPEN</span></div>
+      <div class="corner-mark">DCL <span>·</span> EST. 2026</div>
     </section>
-
-    <section class="collection page-width" id="about">
-      <div class="collection-heading"><div><span class="section-label">THE COLLECTION <span>01 / 01</span></span><h2>Stories taking <em>shape.</em></h2></div><button class="add-another" id="open-add-secondary">Add another book <span>＋</span></button></div>
-      <div class="collection-list" id="collection-list"></div>
-      <div class="future-card"><div class="future-star">✳</div><div><span class="future-label">A NOTE TO YOUR FUTURE SELF</span><p>Great libraries aren't built in a day. Add a new story whenever you're ready—your shelf will be waiting.</p></div><button id="open-add-tertiary" aria-label="Add your next book">＋</button></div>
-    </section>
-    <footer class="footer page-width"><a class="wordmark footer-mark" href="#home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>my<span>bookshelf</span></span></a><span>A little room for the stories only you can tell.</span><a href="#home" class="back-top">BACK TO THE TOP ↑</a></footer>
   </main>
 
   <div class="modal-backdrop" id="reader-modal" aria-hidden="true">
-    <section class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-heading">
+    <section class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="reader-title">
       <button class="modal-x" data-close-reader aria-label="Close reader">×</button>
-      <div class="reader-topline"><span>MYBOOKSHELF&nbsp; / &nbsp;NOW READING</span><span class="reading-status"><i></i><span id="reader-status">OPENING PAGES</span></span></div>
-      <div class="open-book-scene">
-        <div class="open-book" id="open-book">
-          <div class="book-half book-left"><div class="page-warmth"></div><div class="left-page-content"><span class="left-book-label">A STORY BY</span><h2 id="reader-author">YOUR AUTHOR NAME</h2><div class="left-ornament">✳</div><p class="left-small">A private library reading copy</p></div><div class="page-number page-number-left">✳</div></div>
-          <div class="book-half book-right"><div class="page-warmth"></div><div class="right-page-content"><div class="chapter-kicker" id="chapter-kicker">PROLOGUE</div><h1 id="reader-heading">The Wife He Buried</h1><div class="chapter-rule"></div><div class="chapter-copy" id="chapter-copy"></div></div><div class="page-number page-number-right" id="page-number">01</div></div>
-        </div>
-      </div>
-      <div class="reader-controls"><button id="prev-page" aria-label="Previous page">← <span>PREVIOUS</span></button><div class="page-progress"><span id="page-progress">01</span><i><b id="progress-fill"></b></i><span id="total-pages">01</span></div><button id="next-page" aria-label="Next page"><span>NEXT</span> →</button></div>
-      <div class="reader-foot"><span id="reader-title-foot">THE WIFE HE BURIED</span><button data-close-reader>BACK TO THE LIBRARY ↑</button></div>
+      <div class="reader-topline"><span>MYBOOKSHELF <i>/</i> OPEN BOOK</span><span class="reading-status"><i></i><b id="reader-status">OPENING PAGES</b></span></div>
+      <div class="open-book-scene"><div class="open-book" id="open-book">
+        <div class="book-cover-page" id="cover-page"><div class="reader-cover-photo"></div><div class="reader-cover-shade"></div><span class="cover-overline">A NOVEL BY</span><h2 id="reader-author">David Christopher Linacre</h2><span class="cover-deco">✳</span><h3 id="reader-cover-title">The Wife He Buried</h3><span class="cover-caption">A STORY OF LOVE, LIES &amp; THE LIVING DEAD</span></div>
+        <article class="paper-page"><span class="paper-grain"></span><div class="page-content"><span class="chapter-kicker" id="chapter-kicker">PROLOGUE</span><h1 id="reader-title">The Wife He Buried</h1><span class="page-rule"></span><div class="chapter-copy" id="chapter-copy"></div></div><span class="page-number" id="page-number">01</span></article>
+      </div></div>
+      <div class="reader-controls"><button id="prev-page" aria-label="Previous page">← <span>PREV</span></button><div class="page-progress"><b id="page-progress">01</b><i><span id="progress-fill"></span></i><b id="total-pages">01</b></div><button id="next-page" aria-label="Next page"><span>NEXT</span> →</button></div>
+      <div class="reader-foot"><span id="reader-title-foot">THE WIFE HE BURIED</span><button data-close-reader>RETURN TO THE SHELF ↑</button></div>
     </section>
   </div>
 
-  <div class="modal-backdrop add-backdrop" id="add-modal" aria-hidden="true">
+  <div class="modal-backdrop" id="add-modal" aria-hidden="true">
     <section class="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-heading">
       <button class="modal-x" data-close-add aria-label="Close form">×</button>
-      <div class="eyebrow"><span class="eyebrow-line"></span> ADD TO YOUR LIBRARY</div>
-      <h2 id="add-heading">Make room for<br /><em>a new story.</em></h2>
-      <p class="form-intro">Give your book a title and it will find a place on your shelf. You can add the manuscript whenever you're ready.</p>
+      <div class="form-overline"><span>✳</span> A NEW VOLUME FOR THE SHELF</div>
+      <h2 id="add-heading">Give it a <em>title.</em></h2>
+      <p class="form-intro">A working title is enough. Add the first pages now or leave them for another day.</p>
       <form id="add-book-form">
-        <label for="book-title">BOOK TITLE <span>*</span></label><input id="book-title" name="title" maxlength="70" placeholder="A title, even a working one" required />
-        <div class="form-split"><div><label for="book-author">AUTHOR / PEN NAME</label><input id="book-author" name="author" maxlength="60" placeholder="Your name" /></div><div><label for="book-genre">GENRE</label><select id="book-genre" name="genre"><option>Novel</option><option>Thriller</option><option>Romance</option><option>Fantasy</option><option>Non-fiction</option><option>Poetry</option><option>Other</option></select></div></div>
-        <label for="book-blurb">A SHORT NOTE <span class="optional">OPTIONAL</span></label><textarea id="book-blurb" name="blurb" rows="2" maxlength="180" placeholder="A sentence about what this story is..." ></textarea>
-        <label for="book-manuscript">FIRST PAGES <span class="optional">OPTIONAL · SAVE ON THIS DEVICE</span></label><textarea id="book-manuscript" name="manuscript" rows="5" placeholder="Paste an opening, a chapter, or a few first lines. Separate paragraphs with a blank line."></textarea>
-        <div class="privacy-note"><span>⌑</span> Your books are saved in this browser only. Nothing is sent to a server.</div>
-        <div class="form-actions"><button type="button" class="cancel-button" data-close-add>Cancel</button><button type="submit" class="submit-button">Place on the shelf <span>↗</span></button></div>
+        <label for="book-title">BOOK TITLE <span>*</span></label><input id="book-title" name="title" maxlength="70" placeholder="The name of your story" required />
+        <div class="form-split"><div><label for="book-author">AUTHOR / PEN NAME</label><input id="book-author" name="author" maxlength="60" placeholder="David Christopher Linacre" /></div><div><label for="book-genre">GENRE</label><select id="book-genre" name="genre"><option>Novel</option><option>Thriller</option><option>Romance</option><option>Fantasy</option><option>Non-fiction</option><option>Poetry</option><option>Other</option></select></div></div>
+        <label for="book-blurb">A SHORT NOTE <span class="optional">OPTIONAL</span></label><textarea id="book-blurb" name="blurb" rows="2" maxlength="180" placeholder="A sentence about this story"></textarea>
+        <label for="book-manuscript">FIRST PAGES <span class="optional">OPTIONAL · SAVED IN THIS BROWSER</span></label><textarea id="book-manuscript" name="manuscript" rows="5" placeholder="Paste an opening, a chapter, or a few first lines. Separate paragraphs with a blank line."></textarea>
+        <p class="privacy-note">⌑ &nbsp; Your books stay in this browser; they aren't uploaded or synced.</p>
+        <div class="form-actions"><button type="button" class="cancel-button" data-close-add>Cancel</button><button type="submit" class="submit-button">Put it on the shelf <span>↗</span></button></div>
       </form>
     </section>
   </div>
