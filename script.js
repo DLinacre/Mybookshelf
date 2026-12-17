@@ -89,7 +89,7 @@ async function saveState(key, value, message = '') {
   }
 }
 function makeDecoration(parent, seed, count = 4) {
-  const colors = ['#394b3e', '#53604c', '#704a35', '#7b5c3a', '#344957', '#585043', '#63434a', '#82704d'];
+  const colors = ['#8d6248', '#596b80', '#9a784d', '#71586e', '#765642', '#7b6b59', '#4c637a', '#a07d55'];
   const heights = [82, 103, 124, 91, 113, 132, 96, 117];
   for (let i = 0; i < count; i++) {
     const element = document.createElement('span'); element.className = `decor-spine variant-${(seed + i) % 5}`; element.setAttribute('aria-hidden', 'true');
@@ -114,9 +114,9 @@ function renderShelf() {
   rows.forEach(row => row.replaceChildren());
   const groups = [[], [], []]; ordered.forEach((book, index) => groups[index % 3].push(book));
   rows.forEach((row, rowIndex) => {
-    makeDecoration(row, rowIndex * 7 + 1, groups[rowIndex].length ? 2 : 6);
+    makeDecoration(row, rowIndex * 7 + 1, groups[rowIndex].length ? 1 : 4);
     groups[rowIndex].forEach((book, index) => { row.append(makeBookSpine(book)); if (index < groups[rowIndex].length - 1) makeDecoration(row, rowIndex * 11 + index + 4, 1); });
-    makeDecoration(row, rowIndex * 13 + 5, 2);
+    if (groups[rowIndex].length) makeDecoration(row, rowIndex * 13 + 5, 1);
   });
   const activeBook = visible.find(book => book.id === selectedBookId) || visible[0];
   $('#book-count').textContent = String(books.length).padStart(2, '0');

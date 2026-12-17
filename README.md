@@ -11,21 +11,21 @@
   <strong>Private, browser-local additions</strong>
 </p>
 
-## Interface previews
+## Current interface
 
-These are authored SVG design mockups, **not screenshots captured from a running browser**.
+Browser screenshots of the warm, neutral interface. The mobile layout stacks book details and keeps full titles readable.
 
-### Desktop concept
+### Desktop
 
-![Illustrated desktop concept of the Mybookshelf library](docs/assets/desktop-preview.svg)
+![Mybookshelf desktop interface captured in Chromium](docs/assets/mybookshelf-desktop.png)
 
-### Mobile concept
+### Mobile
 
-![Illustrated mobile concept showing the responsive shelf and book details](docs/assets/mobile-preview.svg)
+![Mybookshelf mobile interface captured in Chromium](docs/assets/mybookshelf-mobile.png)
 
 ## The library
 
-Browse six popular children's classics. Select a spine to explore its details, then open the free online edition at Project Gutenberg:
+Browse six popular children's classics. Select a book card on the shelf to explore its details, then open the free online edition at Project Gutenberg:
 
 | Book | Author | Free online edition |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ The editions above are served by Project Gutenberg. Copyright rules vary by coun
 
 ## Features
 
-- **A bookshelf with character:** three-dimensional woodwork, animated spines, pointer tilt, and reduced-motion support.
+- **A bookshelf with character:** a softly dimensional wood-and-book display with readable front-facing titles, pointer tilt, and reduced-motion support.
 - **Organize and find:** filter by reading status or collection; search title, author, genre, collection, and description; sort by title, author, recently added, or progress; switch between the illustrated shelf and a compact list.
 - **Manage personal books:** add and edit metadata and multiple manuscript chapters, track status and collections, and explicitly confirm deletion. The six built-in editions are protected; hide and restore them instead.
 - **Back up and restore:** download a versioned JSON backup containing personal books, full chapter text, reading positions, reader preferences, and hidden classics. Restore validates and previews first; merge skips duplicate title-and-author pairs, while replace requires an extra confirmation. JSON backups are not encrypted.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mybookshelf-shell-v1';
+const CACHE_NAME = 'mybookshelf-shell-v2';
 const APP_SHELL = [
   '/', '/index.html', '/styles.css', '/script.js', '/library-core.mjs',
   '/library-store.mjs', '/manifest.webmanifest', '/public/favicon.svg',

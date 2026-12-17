@@ -6,14 +6,14 @@ export const LEGACY_AUDIO_PROGRESS_KEY = 'mybookshelf-audio-progress-v1';
 export const LEGACY_NARRATOR_KEY = 'mybookshelf-narrator-preferences-v1';
 export const READER_SETTINGS_KEY = 'mybookshelf-reader-settings-v1';
 export const STATUS_OPTIONS = Object.freeze(['ready', 'in-progress', 'finished', 'paused']);
-export const COVER_COLORS = Object.freeze(['#53654e', '#3f5864', '#675640', '#645269', '#496262', '#855c46']);
+export const COVER_COLORS = Object.freeze(['#a65b49', '#53677d', '#9a7440', '#76576c', '#425e78', '#8d6450']);
 
 export const BUILT_IN_BOOKS = Object.freeze([
   {
     id: 'public-alice-in-wonderland', title: "Alice's Adventures in Wonderland", author: 'Lewis Carroll',
     genre: "Fantasy · children's classic", collection: 'Fantasy',
     blurb: 'Alice follows a hurried White Rabbit into a wonderfully topsy-turvy world of riddles, strange creatures and playful logic.',
-    status: 'ready', color: '#53654e', builtIn: true,
+    status: 'ready', color: '#a65b49', builtIn: true,
     sourceUrl: 'https://www.gutenberg.org/cache/epub/11/pg11-images.html',
     coverUrl: 'https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg'
   },
@@ -21,7 +21,7 @@ export const BUILT_IN_BOOKS = Object.freeze([
     id: 'public-wonderful-wizard-of-oz', title: 'The Wonderful Wizard of Oz', author: 'L. Frank Baum',
     genre: "Fantasy · children's classic", collection: 'Fantasy',
     blurb: 'A cyclone carries Dorothy and Toto to Oz, where a Scarecrow, a Tin Woodman and a Lion join their journey along the yellow brick road.',
-    status: 'ready', color: '#52683f', builtIn: true,
+    status: 'ready', color: '#8f563f', builtIn: true,
     sourceUrl: 'https://www.gutenberg.org/cache/epub/55/pg55-images.html',
     coverUrl: 'https://www.gutenberg.org/cache/epub/55/pg55.cover.medium.jpg'
   },
@@ -29,7 +29,7 @@ export const BUILT_IN_BOOKS = Object.freeze([
     id: 'public-anne-of-green-gables', title: 'Anne of Green Gables', author: 'L. M. Montgomery',
     genre: "Coming-of-age · children's classic", collection: 'Family',
     blurb: 'Imaginative orphan Anne Shirley arrives at Green Gables by mistake and slowly wins a home, friendships and a place in Avonlea.',
-    status: 'ready', color: '#6a5941', builtIn: true,
+    status: 'ready', color: '#49627a', builtIn: true,
     sourceUrl: 'https://www.gutenberg.org/cache/epub/45/pg45-images.html',
     coverUrl: 'https://www.gutenberg.org/cache/epub/45/pg45.cover.medium.jpg'
   },
@@ -37,7 +37,7 @@ export const BUILT_IN_BOOKS = Object.freeze([
     id: 'public-secret-garden', title: 'The Secret Garden', author: 'Frances Hodgson Burnett',
     genre: "Nature · children's classic", collection: 'Nature',
     blurb: 'At a Yorkshire manor, Mary Lennox discovers a locked garden and, with new friends, helps bring it back to life.',
-    status: 'ready', color: '#53645a', builtIn: true,
+    status: 'ready', color: '#987044', builtIn: true,
     sourceUrl: 'https://www.gutenberg.org/cache/epub/113/pg113-images.html',
     coverUrl: 'https://www.gutenberg.org/cache/epub/113/pg113.cover.medium.jpg'
   },
@@ -45,7 +45,7 @@ export const BUILT_IN_BOOKS = Object.freeze([
     id: 'public-wind-in-the-willows', title: 'The Wind in the Willows', author: 'Kenneth Grahame',
     genre: "Adventure · children's classic", collection: 'Adventure',
     blurb: 'Mole, Rat, Badger and the irrepressible Mr. Toad share a year of riverbank adventures, friendship and mischief.',
-    status: 'ready', color: '#496262', builtIn: true,
+    status: 'ready', color: '#755a73', builtIn: true,
     sourceUrl: 'https://www.gutenberg.org/cache/epub/27805/pg27805-images.html',
     coverUrl: 'https://www.gutenberg.org/cache/epub/27805/pg27805.cover.medium.jpg'
   },
@@ -53,7 +53,7 @@ export const BUILT_IN_BOOKS = Object.freeze([
     id: 'public-little-women', title: 'Little Women', author: 'Louisa May Alcott',
     genre: "Family · children's classic", collection: 'Family',
     blurb: 'The four March sisters grow up, fall in love, make mistakes and discover what matters most during the years of the American Civil War.',
-    status: 'ready', color: '#675640', builtIn: true,
+    status: 'ready', color: '#536478', builtIn: true,
     sourceUrl: 'https://www.gutenberg.org/cache/epub/514/pg514-images.html',
     coverUrl: 'https://www.gutenberg.org/cache/epub/514/pg514.cover.medium.jpg'
   }
