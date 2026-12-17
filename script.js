@@ -1,727 +1,508 @@
-const AUTHOR_NAME = 'David Christopher Linacre';
-const STORAGE_KEY = 'mybookshelf-books-v1';
-const READING_PROGRESS_KEY = 'mybookshelf-reading-progress-v1';
-const AUDIO_PROGRESS_KEY = 'mybookshelf-audio-progress-v1';
-const NARRATOR_PREFERENCES_KEY = 'mybookshelf-narrator-preferences-v1';
-const COVER_COLORS = ['#53654e', '#3f5864', '#675640', '#645269', '#496262', '#855c46'];
-const FREE_BOOKS = [
-  {
-    id: 'public-alice-in-wonderland',
-    title: "Alice's Adventures in Wonderland",
-    author: 'Lewis Carroll',
-    genre: "Fantasy · children's classic",
-    blurb: 'Alice follows a hurried White Rabbit into a wonderfully topsy-turvy world of riddles, strange creatures and playful logic.',
-    status: 'Free online edition · Project Gutenberg',
-    color: '#53654e',
-    builtIn: true,
-    publicDomain: true,
-    sourceUrl: 'https://www.gutenberg.org/cache/epub/11/pg11-images.html',
-    coverUrl: 'https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg'
-  },
-  {
-    id: 'public-wonderful-wizard-of-oz',
-    title: 'The Wonderful Wizard of Oz',
-    author: 'L. Frank Baum',
-    genre: "Fantasy · children's classic",
-    blurb: 'A cyclone carries Dorothy and Toto to Oz, where a Scarecrow, a Tin Woodman and a Lion join their journey along the yellow brick road.',
-    status: 'Free online edition · Project Gutenberg',
-    color: '#52683f',
-    builtIn: true,
-    publicDomain: true,
-    sourceUrl: 'https://www.gutenberg.org/cache/epub/55/pg55-images.html',
-    coverUrl: 'https://www.gutenberg.org/cache/epub/55/pg55.cover.medium.jpg'
-  },
-  {
-    id: 'public-anne-of-green-gables',
-    title: 'Anne of Green Gables',
-    author: 'L. M. Montgomery',
-    genre: "Coming-of-age · children's classic",
-    blurb: 'Imaginative orphan Anne Shirley arrives at Green Gables by mistake and slowly wins a home, friendships and a place in Avonlea.',
-    status: 'Free online edition · Project Gutenberg',
-    color: '#6a5941',
-    builtIn: true,
-    publicDomain: true,
-    sourceUrl: 'https://www.gutenberg.org/cache/epub/45/pg45-images.html',
-    coverUrl: 'https://www.gutenberg.org/cache/epub/45/pg45.cover.medium.jpg'
-  },
-  {
-    id: 'public-secret-garden',
-    title: 'The Secret Garden',
-    author: 'Frances Hodgson Burnett',
-    genre: "Nature · children's classic",
-    blurb: 'At a Yorkshire manor, Mary Lennox discovers a locked garden and, with new friends, helps bring it back to life.',
-    status: 'Free online edition · Project Gutenberg',
-    color: '#53645a',
-    builtIn: true,
-    publicDomain: true,
-    sourceUrl: 'https://www.gutenberg.org/cache/epub/113/pg113-images.html',
-    coverUrl: 'https://www.gutenberg.org/cache/epub/113/pg113.cover.medium.jpg'
-  },
-  {
-    id: 'public-wind-in-the-willows',
-    title: 'The Wind in the Willows',
-    author: 'Kenneth Grahame',
-    genre: "Adventure · children's classic",
-    blurb: 'Mole, Rat, Badger and the irrepressible Mr. Toad share a year of riverbank adventures, friendship and mischief.',
-    status: 'Free online edition · Project Gutenberg',
-    color: '#496262',
-    builtIn: true,
-    publicDomain: true,
-    sourceUrl: 'https://www.gutenberg.org/cache/epub/27805/pg27805-images.html',
-    coverUrl: 'https://www.gutenberg.org/cache/epub/27805/pg27805.cover.medium.jpg'
-  },
-  {
-    id: 'public-little-women',
-    title: 'Little Women',
-    author: 'Louisa May Alcott',
-    genre: "Family · children's classic",
-    blurb: 'The four March sisters grow up, fall in love, make mistakes and discover what matters most during the years of the American Civil War.',
-    status: 'Free online edition · Project Gutenberg',
-    color: '#675640',
-    builtIn: true,
-    publicDomain: true,
-    sourceUrl: 'https://www.gutenberg.org/cache/epub/514/pg514-images.html',
-    coverUrl: 'https://www.gutenberg.org/cache/epub/514/pg514.cover.medium.jpg'
-  }
-];
-const BUILT_IN_BOOKS = FREE_BOOKS;
-const BUILT_IN_IDS = new Set(BUILT_IN_BOOKS.map(book => book.id));
-const REMOVED_BOOK_IDS = new Set(['starter-wife-he-buried', 'starter-things-we-bury-in-winter']);
+import {
+  BUILT_IN_BOOKS, COVER_COLORS,
+  createBackup, duplicateKey, filterAndSortBooks, normalizeBook, paragraphRanges,
+  paginateMeasured, planBackupMerge, safeJsonParse, validateBackup
+} from './library-core.mjs';
+import { LibraryStore, STORAGE_MODE_LABELS } from './library-store.mjs';
 
-function loadBooks() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    const userBooks = Array.isArray(saved) ? saved.filter(book => book && typeof book === 'object'
-      && typeof book.id === 'string' && typeof book.title === 'string'
-      && !BUILT_IN_IDS.has(book.id) && !REMOVED_BOOK_IDS.has(book.id)
-      && !['The Wife He Buried', 'The Things We Bury in Winter'].includes(book.title)) : [];
-    return [...BUILT_IN_BOOKS, ...userBooks];
-  } catch { return BUILT_IN_BOOKS; }
-}
-let books = loadBooks();
-let selectedBookId = books[0]?.id || null;
-let activeFilter = 'all';
+const $ = selector => document.querySelector(selector);
+const HIDDEN_KEY = 'hiddenBuiltIns';
+const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+const STORE = new LibraryStore();
+let personalBooks = [];
+let books = [...BUILT_IN_BOOKS];
+let state = {};
+let hiddenBuiltIns = [];
+let selectedBookId = BUILT_IN_BOOKS[0].id;
+let query = '';
+let selectedStatus = 'all';
+let selectedCollection = '';
 let sortMode = 'curated';
-let searchTerm = '';
+let viewMode = 'shelf';
 let pages = [];
 let chapterStarts = [];
 let activePage = 0;
+let currentBook = null;
 let priorFocus = null;
 let toastTimer;
-let currentBook = null;
-let narratorVoices = [];
-let narratorBookId = null;
-let spokenSegments = [];
-let spokenSegmentIndex = 0;
-let systemNarrationActive = false;
-let lastAudioProgressSavedAt = 0;
-let pendingAudioRestore = null;
-let readerFontSize = 15;
-try {
-  const savedFontSize = Number(localStorage.getItem('mybookshelf-reader-font-size'));
-  if (savedFontSize >= 12 && savedFontSize <= 27) readerFontSize = savedFontSize;
-} catch { /* Use the accessible default size. */ }
+let resizeTimer;
+let readerFontSize = 19;
+let speechActive = false;
+let speechEpoch = 0;
+let voiceList = [];
+let editingBookId = null;
+let pendingDeleteId = null;
+let pendingBackup = null;
+let readerAnchor = null;
 
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+const statusName = value => ({ ready: 'Ready to begin', 'in-progress': 'In progress', finished: 'Finished', paused: 'Paused' })[value] || 'Ready to begin';
+const savedOnDevice = () => STORE.mode !== 'memory';
+const hasSpeechSynthesis = () => typeof window.speechSynthesis === 'object' && window.speechSynthesis !== null;
+const personalSaveToast = message => savedOnDevice() ? message : `${message} It is only in this tab for now; download a backup before leaving.`;
+
+function getProgressMap() { return state.readingProgress && typeof state.readingProgress === 'object' ? state.readingProgress : {}; }
+function progressFor(id) { return getProgressMap()[id] || { percentage: 0, chapterIndex: 0, offset: 0 }; }
+function allBooks() { return [...BUILT_IN_BOOKS.filter(book => !hiddenBuiltIns.includes(book.id)), ...personalBooks]; }
+function showToast(message, type = 'info') {
+  const toast = $('#toast'); toast.textContent = message; toast.dataset.type = type; toast.classList.add('visible');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('visible'), 3800);
 }
-function makeOption(label, value) {
-  const option = document.createElement('option');
-  option.textContent = label;
-  option.value = value;
-  return option;
+function modalOpen(modal) { return modal.classList.contains('open'); }
+function showModal(modal, focusSelector) {
+  priorFocus = document.activeElement; modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); document.body.classList.add('modal-open');
+  requestAnimationFrame(() => (focusSelector ? modal.querySelector(focusSelector) : modal.querySelector('button,input,select,textarea'))?.focus());
 }
-function persistBooks() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(books.filter(book => !BUILT_IN_IDS.has(book.id)))); }
-  catch { showToast('Could not save this book in your browser.'); }
+function hideModal(modal) {
+  modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
+  if (![...document.querySelectorAll('.modal-backdrop')].some(modalOpen)) document.body.classList.remove('modal-open');
+  if (priorFocus?.isConnected) priorFocus.focus();
 }
-function readSavedProgress() {
+function setBooks(next) { personalBooks = next; books = allBooks(); }
+async function persistBooks(next = personalBooks) {
+  const previous = personalBooks;
   try {
-    const saved = JSON.parse(localStorage.getItem(READING_PROGRESS_KEY) || '{}');
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-  } catch { return {}; }
-}
-function saveReaderProgress() {
-  if (!currentBook) return;
-  try {
-    const saved = readSavedProgress();
-    saved[currentBook.id] = activePage;
-    localStorage.setItem(READING_PROGRESS_KEY, JSON.stringify(saved));
-  } catch { /* Keep reading even if browser storage is unavailable. */ }
-}
-function readSavedAudioProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(AUDIO_PROGRESS_KEY) || '{}');
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-  } catch { return {}; }
-}
-function saveAudioProgress(force = false) {
-  const audio = document.querySelector('#studio-audio');
-  if (!currentBook?.audioSrc || !Number.isFinite(audio?.duration) || audio.duration <= 0) return;
-  if (!force && Date.now() - lastAudioProgressSavedAt < 1500) return;
-  lastAudioProgressSavedAt = Date.now();
-  try {
-    const saved = readSavedAudioProgress();
-    if (audio.ended || audio.currentTime >= audio.duration - 1) delete saved[currentBook.id];
-    else saved[currentBook.id] = audio.currentTime;
-    localStorage.setItem(AUDIO_PROGRESS_KEY, JSON.stringify(saved));
-  } catch { /* Audio continues if browser storage is full or unavailable. */ }
-}
-function readNarratorPreferences() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(NARRATOR_PREFERENCES_KEY) || '{}');
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-  } catch { return {}; }
-}
-function saveNarratorPreference(bookId, choice) {
-  if (!bookId || !choice) return;
-  try {
-    const saved = readNarratorPreferences();
-    saved[bookId] = choice;
-    localStorage.setItem(NARRATOR_PREFERENCES_KEY, JSON.stringify(saved));
-  } catch { /* Keep the current narrator for this reading session. */ }
-}
-function restoreAudioProgress(book, audio) {
-  if (pendingAudioRestore) audio.removeEventListener('loadedmetadata', pendingAudioRestore);
-  pendingAudioRestore = null;
-  if (!book?.audioSrc) return;
-  const restore = () => {
-    pendingAudioRestore = null;
-    if (currentBook?.id !== book.id || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
-    const saved = readSavedAudioProgress();
-    const position = Number(saved[book.id]);
-    if (Number.isFinite(position) && position > 0 && position < audio.duration - 1) audio.currentTime = position;
-    else if (saved[book.id] !== undefined) {
-      delete saved[book.id];
-      try { localStorage.setItem(AUDIO_PROGRESS_KEY, JSON.stringify(saved)); } catch { /* Ignore storage cleanup failures. */ }
-    }
-  };
-  if (audio.readyState >= 1) restore();
-  else {
-    pendingAudioRestore = restore;
-    audio.addEventListener('loadedmetadata', restore, { once: true });
+    await STORE.saveBooks(next);
+    setBooks(next);
+    const notice = $('#storage-notice');
+    notice.textContent = STORAGE_MODE_LABELS[STORE.mode];
+    notice.hidden = STORE.mode === 'indexeddb';
+    if (STORE.warning) { notice.hidden = false; notice.textContent = STORE.warning; }
+    return true;
+  } catch (error) {
+    setBooks(previous);
+    showToast(`Could not save changes: ${error?.message || 'browser storage failed'}. Your previous library is still unchanged.`, 'error');
+    return false;
   }
 }
-function makeDecoration(parent, seed, count = 6) {
-  const colours = ['#394b3e','#53604c','#704a35','#7b5c3a','#344957','#585043','#63434a','#82704d','#37453c','#76533e'];
-  const widths = [25,31,36,22,34,38,27,33,24,30];
-  const heights = [82,103,124,91,113,132,96,117,86,126];
-  for (let index = 0; index < count; index++) {
-    const spine = document.createElement('span');
-    const variant = (seed + index * 3) % 5;
-    spine.className = `decor-spine variant-${variant}${(seed + index) % 4 === 0 ? ' short' : ''}`;
-    spine.setAttribute('aria-hidden', 'true');
-    spine.style.setProperty('--spine', colours[(seed + index * 3) % colours.length]);
-    spine.style.setProperty('--w', `${widths[(seed + index) % widths.length]}px`);
-    spine.style.setProperty('--h', `${heights[(seed * 2 + index) % heights.length]}px`);
-    spine.innerHTML = '<i class="decor-gilt"></i>';
-    parent.append(spine);
+async function saveState(key, value, message = '') {
+  const old = state[key];
+  try {
+    await STORE.setState(key, value); state[key] = value;
+    if (message) $('#reader-saved-status').textContent = savedOnDevice() ? message : 'Position kept only in this tab';
+    return true;
+  } catch (error) {
+    state[key] = old;
+    if (message) $('#reader-saved-status').textContent = 'Could not save position';
+    showToast(`Could not save on this device: ${error?.message || 'browser storage failed'}.`, 'error');
+    return false;
+  }
+}
+function makeDecoration(parent, seed, count = 4) {
+  const colors = ['#8d6248', '#596b80', '#9a784d', '#71586e', '#765642', '#7b6b59', '#4c637a', '#a07d55'];
+  const heights = [82, 103, 124, 91, 113, 132, 96, 117];
+  for (let i = 0; i < count; i++) {
+    const element = document.createElement('span'); element.className = `decor-spine variant-${(seed + i) % 5}`; element.setAttribute('aria-hidden', 'true');
+    element.style.setProperty('--spine', colors[(seed + i * 3) % colors.length]); element.style.setProperty('--h', `${heights[(seed * 2 + i) % heights.length]}px`);
+    element.innerHTML = '<i class="decor-gilt"></i>'; parent.append(element);
   }
 }
 function makeBookSpine(book) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `book-spine${book.featured ? ' featured' : ''}${book.publicDomain ? ' public-domain' : ''}${book.id === selectedBookId ? ' selected' : ''}`;
-  button.dataset.bookId = book.id;
-  button.style.setProperty('--book-color', book.color || COVER_COLORS[0]);
-  button.setAttribute('aria-label', `Select ${book.title}, by ${book.author || AUTHOR_NAME}${book.sourceUrl ? ', free to read online' : ''}`);
-  button.title = `${book.title} — ${book.author || AUTHOR_NAME}`;
-  button.setAttribute('aria-pressed', String(book.id === selectedBookId));
-  button.innerHTML = `<span class="spine-seal" aria-hidden="true">✳</span><span class="spine-title">${escapeHTML(book.title)}</span><span class="spine-author">${escapeHTML(book.author || AUTHOR_NAME).toUpperCase()}</span>`;
-  button.addEventListener('click', () => {
-    button.classList.remove('picked');
-    void button.offsetWidth;
-    button.classList.add('picked');
-    selectBook(book.id);
-  });
-  return button;
-}
-function bookMatchesFilter(book) {
-  if (activeFilter === 'all') return true;
-  if (activeFilter === 'progress') return !book.sourceUrl && /progress|draft|opening/i.test(book.status || '');
-  if (activeFilter === 'ready') return Boolean(book.sourceUrl) || !(Array.isArray(book.chapters) && book.chapters.some(chapter => String(chapter.text || '').trim()));
-  return true;
-}
-function bookMatchesSearch(book) {
-  if (!searchTerm) return true;
-  return [book.title, book.author, book.genre, book.blurb, book.status].some(value => String(value || '').toLowerCase().includes(searchTerm));
-}
-function selectBook(bookId) {
-  const book = books.find(item => item.id === bookId);
-  if (!book) return;
-  selectedBookId = bookId;
-  document.querySelectorAll('.book-spine').forEach(spine => {
-    const selected = spine.dataset.bookId === bookId;
-    spine.classList.toggle('selected', selected);
-    spine.setAttribute('aria-pressed', String(selected));
-  });
-  renderSpotlight(book);
-}
-function renderSpotlight(book) {
-  if (!book) return;
-  const cover = document.querySelector('#spotlight-cover');
-  cover.style.setProperty('--spotlight-color', book.color || COVER_COLORS[0]);
-  cover.classList.toggle('featured-cover', Boolean(book.featured));
-  const coverImage = document.querySelector('#spotlight-cover-image');
-  const coverUrl = typeof book.coverUrl === 'string' && /^https:\/\/www\.gutenberg\.org\//.test(book.coverUrl) ? book.coverUrl : '';
-  coverImage.hidden = !coverUrl;
-  coverImage.onerror = () => { coverImage.hidden = true; };
-  if (coverUrl && coverImage.src !== coverUrl) coverImage.src = coverUrl;
-  document.querySelector('#spotlight-footnote').textContent = book.sourceUrl
-    ? 'Free to read online at Project Gutenberg.'
-    : 'Your added book is stored only in this browser.';
-  document.querySelector('#spotlight-author').textContent = book.author || AUTHOR_NAME;
-  document.querySelector('#spotlight-cover-title').textContent = book.title;
-  document.querySelector('#spotlight-cover-caption').textContent = book.status || 'A STORY TAKING SHAPE';
-  document.querySelector('#spotlight-status').textContent = book.status || 'A story taking shape';
-  document.querySelector('#spotlight-title').textContent = book.title;
-  document.querySelector('#spotlight-byline').textContent = book.author || AUTHOR_NAME;
-  document.querySelector('#spotlight-genre').textContent = book.genre || 'Novel';
-  document.querySelector('#spotlight-blurb').textContent = book.blurb || 'A new story, waiting for its first lines.';
-  const openButton = document.querySelector('#open-selected-book');
-  const freeLink = document.querySelector('#read-free-online');
-  openButton.hidden = Boolean(book.sourceUrl);
-  openButton.textContent = 'Open this book ↗';
-  openButton.setAttribute('aria-label', `Open ${book.title}`);
-  freeLink.hidden = !book.sourceUrl;
-  freeLink.href = book.sourceUrl || '#';
-  freeLink.setAttribute('aria-label', `Read ${book.title} free online`);
+  const button = document.createElement('button'); button.type = 'button'; button.className = `book-spine${book.builtIn ? '' : ' personal-spine'}${book.id === selectedBookId ? ' selected' : ''}`;
+  button.dataset.bookId = book.id; button.style.setProperty('--book-color', book.color || COVER_COLORS[0]);
+  button.setAttribute('aria-label', `Select ${book.title}, by ${book.author || 'Unknown author'}`); button.setAttribute('aria-pressed', String(book.id === selectedBookId));
+  button.innerHTML = `<span class="spine-seal" aria-hidden="true">✳</span><span class="spine-title">${esc(book.title)}</span><span class="spine-author">${esc(book.author || 'UNKNOWN').toUpperCase()}</span>`;
+  button.addEventListener('click', () => { selectedBookId = book.id; renderShelf(); }); return button;
 }
 function renderShelf() {
-  const rows = [document.querySelector('#shelf-top'), document.querySelector('#shelf-middle'), document.querySelector('#shelf-bottom')];
+  const focusedSpineId = document.activeElement?.classList?.contains('book-spine') ? document.activeElement.dataset.bookId : null;
+  books = allBooks(); populateStatusFilter();
+  const progress = getProgressMap();
+  const visible = filterAndSortBooks(books, { query, collection: selectedCollection, status: selectedStatus, sort: sortMode, progress });
+  const ordered = sortMode === 'curated' ? visible : [...visible];
+  const rows = ['#shelf-top', '#shelf-middle', '#shelf-bottom'].map($);
   rows.forEach(row => row.replaceChildren());
-  const visibleBooks = books.filter(book => bookMatchesFilter(book) && bookMatchesSearch(book));
-  if (sortMode === 'title') visibleBooks.sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
-  if (sortMode === 'author') visibleBooks.sort((a, b) => (a.author || AUTHOR_NAME).localeCompare(b.author || AUTHOR_NAME, 'en', { sensitivity: 'base' }) || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }));
-  const grouped = [[], [], []];
-  visibleBooks.forEach((book, index) => grouped[index % 3].push(book));
+  const groups = [[], [], []]; ordered.forEach((book, index) => groups[index % 3].push(book));
   rows.forEach((row, rowIndex) => {
-    const shelfBooks = grouped[rowIndex];
-    const sideFill = shelfBooks.length ? 2 : 6;
-    makeDecoration(row, rowIndex * 7 + 1, sideFill);
-    shelfBooks.forEach((book, bookIndex) => {
-      row.append(makeBookSpine(book));
-      if (bookIndex < shelfBooks.length - 1) makeDecoration(row, rowIndex * 11 + bookIndex + 4, 1);
-    });
-    makeDecoration(row, rowIndex * 13 + 5, sideFill);
+    makeDecoration(row, rowIndex * 7 + 1, groups[rowIndex].length ? 1 : 4);
+    groups[rowIndex].forEach((book, index) => { row.append(makeBookSpine(book)); if (index < groups[rowIndex].length - 1) makeDecoration(row, rowIndex * 11 + index + 4, 1); });
+    if (groups[rowIndex].length) makeDecoration(row, rowIndex * 13 + 5, 1);
   });
-  const activeBook = visibleBooks.find(book => book.id === selectedBookId) || visibleBooks[0];
-  const allCount = String(books.length).padStart(2, '0');
-  document.querySelector('#book-count').textContent = allCount;
-  document.querySelector('#all-count').textContent = allCount;
-  document.querySelector('#matching-count').textContent = `${visibleBooks.length} ${visibleBooks.length === 1 ? 'title' : 'titles'}`;
-  document.querySelector('#empty-state').hidden = visibleBooks.length > 0;
-  document.querySelector('.bookcase-panel').hidden = visibleBooks.length === 0;
-  document.querySelector('.book-detail').hidden = visibleBooks.length === 0;
-  if (activeBook) selectBook(activeBook.id);
+  const activeBook = visible.find(book => book.id === selectedBookId) || visible[0];
+  $('#book-count').textContent = String(books.length).padStart(2, '0');
+  $('#matching-count').textContent = `${visible.length} ${visible.length === 1 ? 'title' : 'titles'}`;
+  $('#empty-state').hidden = visible.length > 0;
+  $('.bookcase-panel').hidden = visible.length === 0 || viewMode === 'list';
+  $('.book-detail').hidden = visible.length === 0 || viewMode === 'list';
+  $('#collection-results').hidden = viewMode !== 'list' || visible.length === 0;
+  $('.library-layout').classList.toggle('list-view', viewMode === 'list');
+  $('.bookcase-scene').hidden = viewMode === 'list';
+  document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === viewMode)));
+  $('#hidden-classics-notice').hidden = hiddenBuiltIns.length === 0; $('#hidden-classics-count').textContent = hiddenBuiltIns.length;
+  if (activeBook) { selectedBookId = activeBook.id; renderSpotlight(activeBook); renderList(visible); }
+  populateCollectionFilter();
+  if (focusedSpineId) [...document.querySelectorAll('.book-spine')].find(button => button.dataset.bookId === focusedSpineId)?.focus();
 }
-function showToast(message) {
-  const toast = document.querySelector('#toast');
-  toast.textContent = message;
-  toast.classList.add('visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
-}
-function showModal(modal) {
-  priorFocus = document.activeElement;
-  modal.classList.add('open');
-  modal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
-  modal.querySelector('button,input,textarea,select')?.focus();
-}
-function hideModal(modal) {
-  if (modal.id === 'reader-modal') stopNarration();
-  modal.classList.remove('open');
-  modal.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
-  if (priorFocus?.isConnected) priorFocus.focus();
-}
-function openAddModal() {
-  document.querySelector('#add-book-form').reset();
-  document.querySelector('#book-author').value = AUTHOR_NAME;
-  showModal(document.querySelector('#add-modal'));
-}
-function refreshNarratorChoices() {
-  const select = document.querySelector('#narrator-select');
-  if (!select) return;
-  const oldChoice = select.value;
-  const sameBook = narratorBookId === currentBook?.id;
-  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-  const allVoices = synth ? synth.getVoices() : [];
-  narratorVoices = allVoices.filter(voice => /^en([_-]|$)/i.test(voice.lang));
-  const scoreVoice = voice => {
-    const name = voice.name.toLowerCase();
-    return (voice.lang.toLowerCase().startsWith('en-gb') ? 20 : 0)
-      + (/natural|neural|online/.test(name) ? 12 : 0)
-      + (/female|woman|sonia|libby|maisie|susan|jenny|emma|aria|samantha/.test(name) ? 5 : 0)
-      + (voice.localService ? 1 : 0);
-  };
-  narratorVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  select.replaceChildren();
-  if (currentBook?.audioSrc) {
-    const studio = makeOption('Studio narrator · English (UK)', 'studio');
-    select.add(studio);
+function renderList(items) {
+  const container = $('#collection-results'); container.replaceChildren();
+  for (const book of items) {
+    const progress = progressFor(book.id); const item = document.createElement('article'); item.className = 'collection-list-item';
+    const cover = document.createElement('span'); cover.className = 'list-book-mark'; cover.style.setProperty('--book-color', book.color || COVER_COLORS[0]); cover.textContent = book.title.slice(0, 1);
+    const copy = document.createElement('div'); copy.className = 'list-book-copy';
+    const title = document.createElement('h3'); title.textContent = book.title;
+    const author = document.createElement('p'); author.textContent = `${book.author || 'Unknown author'} · ${book.genre || 'Novel'}`;
+    const meta = document.createElement('span'); meta.textContent = `${book.collection || 'Uncollected'} · ${statusName(book.status)}${progress.percentage ? ` · ${Math.round(progress.percentage * 100)}% read` : ''}`;
+    const actions = document.createElement('div'); actions.className = 'list-book-actions';
+    const select = document.createElement('button'); select.type = 'button'; select.textContent = 'Details'; select.addEventListener('click', () => { selectedBookId = book.id; viewMode = 'shelf'; renderShelf(); $('.book-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    actions.append(select);
+    if (!book.builtIn) { const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit'; edit.addEventListener('click', () => openEditModal(book)); const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete'; del.addEventListener('click', () => requestDelete(book)); actions.append(edit, del); }
+    item.append(cover, copy, actions); copy.append(title, author, meta); container.append(item);
   }
-  if (narratorVoices.length) {
-    narratorVoices.forEach((voice, index) => {
-      const language = voice.lang ? voice.lang.replace('_', '-') : 'English';
-      select.add(makeOption(`${voice.name} · ${language}`, `device-${index}`));
-    });
-  } else {
-    select.add(makeOption(synth ? 'Device default English voice' : 'Voice playback unavailable', 'device-default'));
-  }
-  const isAvailable = choice => [...select.options].some(option => option.value === choice);
-  const savedChoice = readNarratorPreferences()[currentBook?.id];
-  if (isAvailable(savedChoice)) select.value = savedChoice;
-  else if (sameBook && isAvailable(oldChoice)) select.value = oldChoice;
-  else select.value = currentBook?.audioSrc ? 'studio' : (narratorVoices.length ? 'device-0' : 'device-default');
-  narratorBookId = currentBook?.id || null;
-  select.disabled = !synth && !currentBook?.audioSrc;
-  applyNarrationMode();
 }
-function applyNarrationMode() {
+function populateCollectionFilter() {
+  const select = $('#collection-filter'); if (!select) return;
+  const current = selectedCollection; const collections = [...new Set(books.map(book => book.collection).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  select.replaceChildren(new Option('All collections', ''));
+  for (const collection of collections) select.add(new Option(collection, collection));
+  select.value = collections.includes(current) ? current : ''; if (select.value !== current) selectedCollection = '';
+}
+function renderSpotlight(book) {
+  const cover = $('#spotlight-cover'); cover.style.setProperty('--spotlight-color', book.color || COVER_COLORS[0]);
+  const image = $('#spotlight-cover-image'); const coverUrl = book.builtIn ? book.coverUrl : '';
+  cover.classList.toggle('cover-placeholder', !coverUrl);
+  image.hidden = !coverUrl; image.onerror = () => { image.hidden = true; cover.classList.add('cover-placeholder'); }; if (coverUrl && image.src !== coverUrl) image.src = coverUrl;
+  $('#spotlight-author').textContent = book.author || 'Unknown author'; $('#spotlight-cover-title').textContent = book.title;
+  $('#spotlight-cover-caption').textContent = book.builtIn ? 'FREE ONLINE EDITION' : 'PERSONAL LIBRARY';
+  $('#spotlight-status').textContent = book.builtIn ? 'Free edition · Project Gutenberg' : statusName(book.status);
+  $('#spotlight-title').textContent = book.title; $('#spotlight-byline').textContent = book.author || 'Unknown author';
+  $('#spotlight-genre').textContent = book.genre || 'Novel'; $('#spotlight-blurb').textContent = book.blurb || (book.builtIn ? 'A classic edition, ready to open online.' : 'A story waiting for its next chapter.');
+  $('#spotlight-collection').hidden = !book.collection; $('#spotlight-collection').textContent = book.collection ? `Collection · ${book.collection}` : '';
+  $('#detail-progress').hidden = book.builtIn || !progressFor(book.id).percentage;
+  $('#detail-progress-label').textContent = `${Math.round((progressFor(book.id).percentage || 0) * 100)}%`;
+  const percentage = Math.round((progressFor(book.id).percentage || 0) * 100);
+  $('#detail-progress-fill').style.width = `${percentage}%`; $('#detail-progress-bar').setAttribute('aria-valuenow', String(percentage));
+  const hasReadableText = !book.builtIn && book.chapters?.some(chapter => chapter.text.trim());
+  $('#open-selected-book').hidden = !hasReadableText; $('#read-free-online').hidden = !book.builtIn;
+  $('#read-free-online').href = book.sourceUrl || '#'; $('#personal-book-actions').hidden = book.builtIn;
+  $('#hide-selected-classic').hidden = !book.builtIn; $('#hide-selected-classic').textContent = 'Hide this classic';
+  $('#spotlight-footnote').textContent = book.builtIn ? 'Free to read online at Project Gutenberg.' : 'Stored only in this browser. Export a backup to keep another copy.';
+}
+function populateStatusFilter() {
+  const count = books.length; const select = $('#status-filter'); select.options[0].textContent = `All books · ${count}`; select.value = selectedStatus;
+}
+function openAddModal() { openBookForm(null); }
+function openEditModal(book) { if (book.builtIn) return; openBookForm(book); }
+function openBookForm(book) {
+  editingBookId = book?.id || null;
+  $('#add-heading').innerHTML = book ? 'Edit this <em>volume.</em>' : 'Give it a <em>title.</em>';
+  $('#save-book').innerHTML = book ? 'Save changes <span>↗</span>' : 'Put it on the shelf <span>↗</span>';
+  const form = $('#add-book-form'); form.reset(); $('#chapter-editor-list').replaceChildren();
+  $('#book-title').value = book?.title || ''; $('#book-author').value = book?.author || '';
+  $('#book-genre').value = book?.genre || 'Novel'; $('#book-collection').value = book?.collection || '';
+  $('#book-status').value = book?.status || 'ready'; $('#book-blurb').value = book?.blurb || '';
+  const chapters = book?.chapters?.length ? book.chapters : [{ title: '', text: '' }]; chapters.forEach(chapter => addChapterEditor(chapter));
+  showModal($('#add-modal'), '#book-title');
+}
+function addChapterEditor(chapter = {}) {
+  const wrapper = document.createElement('fieldset'); wrapper.className = 'chapter-editor';
+  const heading = document.createElement('div'); heading.className = 'chapter-editor-controls';
+  const title = document.createElement('input'); title.type = 'text'; title.maxLength = 160; title.placeholder = 'Chapter title'; title.value = chapter.title || ''; title.setAttribute('aria-label', 'Chapter title');
+  const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove'; remove.addEventListener('click', () => wrapper.remove());
+  const text = document.createElement('textarea'); text.rows = 7; text.maxLength = 2_000_000; text.placeholder = 'Write or paste chapter text. Line breaks are preserved.'; text.value = chapter.text || ''; text.setAttribute('aria-label', 'Chapter text');
+  heading.append(title, remove); wrapper.append(heading, text); $('#chapter-editor-list').append(wrapper);
+}
+function requestDelete(book) {
+  if (!book || book.builtIn) return;
+  pendingDeleteId = book.id; $('#delete-heading').textContent = `Delete “${book.title}”?`;
+  $('#delete-confirm-copy').textContent = 'This removes the book and saved reading position from this browser. Download a backup first if you may need this manuscript later.';
+  showModal($('#delete-modal'), '[data-close-delete]');
+}
+function applyReaderSettings() {
+  const preferences = state.readerSettings || {};
+  readerFontSize = Math.max(14, Math.min(28, Number(preferences.fontSize) || 19));
+  $('#font-size-label').textContent = `${readerFontSize} px`; document.documentElement.style.setProperty('--reader-text-size', `${readerFontSize}px`);
+  $('#line-spacing').value = preferences.lineSpacing || 'comfortable'; $('#page-tone').value = preferences.pageTone || 'paper';
+  $('#wide-reader').setAttribute('aria-pressed', String(Boolean(preferences.wide))); $('#focus-reader').setAttribute('aria-pressed', String(Boolean(preferences.focus)));
+  $('#reader-modal').classList.toggle('night-page', preferences.pageTone === 'night'); $('#reader-modal').classList.toggle('wide-reader', Boolean(preferences.wide));
+  $('#reader-modal').classList.toggle('focus-reader', Boolean(preferences.focus)); document.documentElement.dataset.lineSpacing = preferences.lineSpacing || 'comfortable';
+}
+async function updateReaderPreferences(patch) {
+  const previous = state.readerSettings || {}; const next = { ...previous, ...patch };
+  try {
+    await STORE.setState('readerSettings', next); state.readerSettings = next; applyReaderSettings();
+    if (currentBook) { readerAnchor = pageAnchor(); paginateCurrentBook(); }
+  } catch (error) {
+    state.readerSettings = previous; applyReaderSettings();
+    showToast(`Could not save reading preferences: ${error?.message || 'browser storage failed'}.`, 'error');
+  }
+}
+function pageAnchor() {
+  const page = pages[activePage] || [];
+  return page[0] ? { chapterIndex: page[0].chapterIndex, offset: page[0].start } : { chapterIndex: 0, offset: 0 };
+}
+function getBookParagraphs(book) {
+  return (book.chapters || []).map((chapter, chapterIndex) => paragraphRanges(chapter.text).map(paragraph => ({ ...paragraph, chapterIndex, chapterTitle: chapter.title || `Chapter ${chapterIndex + 1}` }))).flat();
+}
+function paginateCurrentBook() {
   if (!currentBook) return;
-  const choice = document.querySelector('#narrator-select').value;
-  const useStudio = Boolean(currentBook.audioSrc && choice === 'studio');
-  const audio = document.querySelector('#studio-audio');
-  const systemButton = document.querySelector('#system-listen');
-  const caption = document.querySelector('#audio-caption');
-  const help = document.querySelector('#audio-help');
-  audio.hidden = !useStudio;
-  systemButton.hidden = useStudio;
-  const hasText = (currentBook.chapters || []).some(chapter => String(chapter.text || '').trim());
-  systemButton.disabled = !hasText || !('speechSynthesis' in window);
-  if (useStudio) {
-    caption.textContent = 'Studio narrator · English (UK)';
-    help.textContent = `${currentBook.audioLabel || 'A narrated excerpt'} plays here; the complete manuscript is not yet recorded. Your place is saved on this device.`;
-  } else {
-    const voiceIndex = Number(choice.replace('device-', ''));
-    const voice = Number.isInteger(voiceIndex) ? narratorVoices[voiceIndex] : null;
-    const voiceName = voice?.name || 'your device’s default voice';
-    caption.textContent = `Device voice · ${voiceName}`;
-    help.textContent = hasText
-      ? 'Using a voice available on this device. Voice quality and availability depend on your browser and operating system.'
-      : 'Add some manuscript pages before listening to this book.';
-  }
-}
-function stopNarration() {
-  const audio = document.querySelector('#studio-audio');
-  if (audio && !audio.paused) audio.pause();
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  systemNarrationActive = false;
-  spokenSegments = [];
-  spokenSegmentIndex = 0;
-  const button = document.querySelector('#system-listen');
-  if (button) {
-    document.querySelector('#system-listen-icon').textContent = '▶';
-    document.querySelector('#system-listen-label').textContent = 'Listen to this book';
-  }
-}
-function splitForSpeech(text, maxLength = 650) {
-  const sentences = String(text).replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+[”’\"']?|[^.!?]+$/g) || [String(text)];
-  const chunks = [];
-  let chunk = '';
-  for (const sentence of sentences) {
-    const next = `${chunk}${chunk ? ' ' : ''}${sentence.trim()}`;
-    if (chunk && next.length > maxLength) { chunks.push(chunk); chunk = sentence.trim(); }
-    else chunk = next;
-  }
-  if (chunk) chunks.push(chunk);
-  return chunks;
-}
-function speakNextSegment() {
-  if (!systemNarrationActive || spokenSegmentIndex >= spokenSegments.length) {
-    systemNarrationActive = false;
-    document.querySelector('#system-listen-icon').textContent = '↻';
-    document.querySelector('#system-listen-label').textContent = 'Listen again';
-    document.querySelector('#audio-caption').textContent = 'End of this reading.';
-    return;
-  }
-  const utterance = new SpeechSynthesisUtterance(spokenSegments[spokenSegmentIndex]);
-  const choice = document.querySelector('#narrator-select').value;
-  const voiceIndex = Number(choice.replace('device-', ''));
-  const voice = Number.isInteger(voiceIndex) ? narratorVoices[voiceIndex] : null;
-  if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
-  else utterance.lang = 'en-GB';
-  utterance.rate = Number(document.querySelector('#audio-rate').value);
-  utterance.pitch = 1;
-  utterance.onend = () => { spokenSegmentIndex += 1; speakNextSegment(); };
-  utterance.onerror = event => {
-    if (event.error !== 'canceled' && event.error !== 'interrupted') {
-      systemNarrationActive = false;
-      document.querySelector('#audio-caption').textContent = 'This device could not start its selected voice. Try another narrator.';
-      document.querySelector('#system-listen-icon').textContent = '▶';
-      document.querySelector('#system-listen-label').textContent = 'Try listening again';
-    }
-  };
-  window.speechSynthesis.speak(utterance);
-}
-function toggleSystemNarration() {
-  if (!('speechSynthesis' in window)) return;
-  const synth = window.speechSynthesis;
-  if (synth.speaking && !synth.paused) {
-    synth.pause();
-    document.querySelector('#system-listen-icon').textContent = '▶';
-    document.querySelector('#system-listen-label').textContent = 'Resume narration';
-    document.querySelector('#audio-caption').textContent = 'Narration paused.';
-    return;
-  }
-  if (synth.paused) {
-    synth.resume();
-    document.querySelector('#system-listen-icon').textContent = 'Ⅱ';
-    document.querySelector('#system-listen-label').textContent = 'Pause narration';
-    return;
-  }
-  const chapters = Array.isArray(currentBook?.chapters) ? currentBook.chapters : [];
-  const manuscript = chapters.map(chapter => `${chapter.title || ''}. ${chapter.text || ''}`).join('\n\n').trim();
-  if (!manuscript) { showToast('Add some pages to this book before listening.'); return; }
-  spokenSegments = splitForSpeech(`${currentBook.title}. By ${currentBook.author || AUTHOR_NAME}. ${manuscript}`);
-  spokenSegmentIndex = 0;
-  systemNarrationActive = true;
-  document.querySelector('#system-listen-icon').textContent = 'Ⅱ';
-  document.querySelector('#system-listen-label').textContent = 'Pause narration';
-  document.querySelector('#audio-caption').textContent = 'Narration playing from a voice on this device.';
-  speakNextSegment();
-}
-function openReader(book) {
-  const modal = document.querySelector('#reader-modal');
-  const studioAudio = document.querySelector('#studio-audio');
-  stopNarration();
-  studioAudio.pause();
-  studioAudio.currentTime = 0;
-  currentBook = book;
-  if (book.audioSrc) {
-    studioAudio.src = book.audioSrc;
-    studioAudio.load();
-  } else studioAudio.removeAttribute('src');
-  restoreAudioProgress(book, studioAudio);
-  studioAudio.setAttribute('aria-label', `${book.title} audiobook sample`);
-  const cover = document.querySelector('#cover-page');
-  cover.classList.toggle('cover-featured', Boolean(book.featured));
-  cover.style.setProperty('--cover-color', book.color || '#79463c');
-  document.querySelector('#reader-cover-title').textContent = book.title;
-  document.querySelector('#reader-author').textContent = book.author || AUTHOR_NAME;
-  document.querySelector('#cover-caption').textContent = book.status || 'A STORY TAKING SHAPE';
-  document.querySelector('#reader-title').textContent = book.title;
-  document.querySelector('#reader-title-foot').textContent = book.title.toUpperCase();
-  const chapters = Array.isArray(book.chapters) && book.chapters.length ? book.chapters : [{
-    title: 'First pages',
-    text: 'This book is waiting for its first lines.\n\nWhen you are ready, add an opening or chapter to this book from the shelf.'
-  }];
-  pages = [];
+  const chapterCopy = $('#chapter-copy'); const pageContent = $('.page-content');
+  const width = Math.max(120, chapterCopy.clientWidth || pageContent.clientWidth - 20);
+  const style = getComputedStyle(chapterCopy); const maxHeight = Math.max(75, chapterCopy.clientHeight || 250);
+  const probe = document.createElement('div'); probe.className = 'chapter-copy pagination-probe';
+  probe.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;height:auto;max-height:none;min-height:0;overflow:visible;visibility:hidden;font:${style.font};line-height:${style.lineHeight};`;
+  document.body.append(probe);
+  const measure = segments => { probe.innerHTML = segments.map(segment => `<p>${esc(segment.text)}</p>`).join(''); return probe.scrollHeight; };
+  const paragraphs = getBookParagraphs(currentBook);
+  pages = paginateMeasured(paragraphs, maxHeight, measure);
+  probe.remove();
+  const previous = readerAnchor || pageAnchor(); readerAnchor = null;
+  activePage = pages.findIndex(page => page.some(segment => segment.chapterIndex === previous.chapterIndex && segment.start <= previous.offset && segment.end >= previous.offset));
+  if (activePage < 0) { const savedPage = Number(progressFor(currentBook.id).pageIndex) || 0; activePage = Math.max(0, Math.min(savedPage, pages.length - 1)); }
   chapterStarts = [];
-  chapters.forEach(chapter => {
-    const title = chapter.title || 'First pages';
-    const paragraphs = String(chapter.text || '').split(/\n\s*\n/).map(text => text.trim()).filter(Boolean);
-    const safeParagraphs = paragraphs.length ? paragraphs : ['This chapter is waiting for its first lines.'];
-    chapterStarts.push({ title, pageIndex: pages.length });
-    for (let index = 0; index < safeParagraphs.length; index += 4) {
-      pages.push({ title, paragraphs: safeParagraphs.slice(index, index + 4), continued: index > 0 });
-    }
-  });
-  const chapterJump = document.querySelector('#chapter-jump');
-  chapterJump.replaceChildren();
-  chapterStarts.forEach(chapter => chapterJump.add(makeOption(chapter.title, String(chapter.pageIndex))));
-  const savedProgress = readSavedProgress();
-  activePage = Math.min(Math.max(0, Number(savedProgress[book.id]) || 0), pages.length - 1);
+  pages.forEach((page, index) => page.forEach(segment => { if (!chapterStarts.some(item => item.chapterIndex === segment.chapterIndex)) chapterStarts.push({ chapterIndex: segment.chapterIndex, pageIndex: index, title: segment.chapterTitle }); }));
   renderReaderPage();
-  refreshNarratorChoices();
-  document.querySelector('#open-book').classList.remove('open-once');
-  showModal(modal);
-  requestAnimationFrame(() => document.querySelector('#open-book').classList.add('open-once'));
-}
-function applyReaderFontSize() {
-  document.querySelector('#chapter-copy').style.setProperty('--reader-text-size', `${readerFontSize}px`);
-  document.querySelector('#font-size-label').textContent = `${readerFontSize} px`;
-  try { localStorage.setItem('mybookshelf-reader-font-size', String(readerFontSize)); } catch { /* Keep the current session setting. */ }
 }
 function renderReaderPage() {
-  const page = pages[activePage];
-  document.querySelector('#chapter-kicker').textContent = `${page.title}${page.continued ? ' · CONTINUED' : ''}`.toUpperCase();
-  document.querySelector('#chapter-copy').innerHTML = page.paragraphs.map(paragraph => `<p>${escapeHTML(paragraph)}</p>`).join('');
-  applyReaderFontSize();
-  const current = String(activePage + 1).padStart(2, '0');
-  document.querySelector('#page-number').textContent = current;
-  document.querySelector('#page-progress').textContent = current;
-  document.querySelector('#total-pages').textContent = String(pages.length).padStart(2, '0');
-  document.querySelector('#progress-fill').style.width = `${(activePage + 1) / pages.length * 100}%`;
-  document.querySelector('#prev-page').disabled = activePage === 0;
-  document.querySelector('#next-page').disabled = activePage === pages.length - 1;
-  document.querySelector('#reader-status').textContent = pages.length > 1 ? `PAGE ${current} OF ${String(pages.length).padStart(2, '0')}` : 'OPENING PAGES';
-  const chapter = [...chapterStarts].reverse().find(item => item.pageIndex <= activePage);
-  if (chapter) document.querySelector('#chapter-jump').value = String(chapter.pageIndex);
-  document.querySelector('#chapter-copy').scrollTop = 0;
-  saveReaderProgress();
-}
-
-document.querySelector('#open-add').addEventListener('click', openAddModal);
-document.querySelectorAll('.filter-tab').forEach(button => button.addEventListener('click', () => {
-  activeFilter = button.dataset.filter || 'all';
-  document.querySelectorAll('.filter-tab').forEach(tab => {
-    const active = tab === button;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-pressed', String(active));
+  if (!currentBook) return;
+  const page = pages[activePage] || [];
+  const copy = $('#chapter-copy');
+  copy.innerHTML = page.map(segment => `<p${segment.continued ? ' class="continued-paragraph"' : ''}>${esc(segment.text)}</p>`).join('');
+  const first = page[0]; const chapterIndex = first?.chapterIndex ?? 0; const chapter = currentBook.chapters[chapterIndex];
+  $('#reader-title').textContent = currentBook.title; $('#reader-title-foot').textContent = currentBook.title;
+  $('#reader-author').textContent = currentBook.author || 'Unknown author'; $('#reader-cover-title').textContent = currentBook.title;
+  $('#cover-caption').textContent = statusName(currentBook.status).toUpperCase();
+  $('#chapter-kicker').textContent = first?.chapterTitle || chapter?.title || 'FIRST PAGES';
+  const current = String(activePage + 1).padStart(2, '0'); const total = String(pages.length).padStart(2, '0');
+  $('#page-number').textContent = current; $('#page-progress').textContent = current; $('#total-pages').textContent = total;
+  $('#progress-fill').style.width = `${(activePage + 1) / pages.length * 100}%`;
+  $('#prev-page').disabled = activePage === 0; $('#next-page').disabled = activePage >= pages.length - 1;
+  $('#reader-status').textContent = `PAGE ${current} OF ${total}`;
+  const jump = $('#chapter-jump'); jump.replaceChildren();
+  chapterStarts.forEach(item => jump.add(new Option(item.title, String(item.pageIndex)))); jump.value = String(chapterStarts.filter(item => item.pageIndex <= activePage).at(-1)?.pageIndex ?? 0);
+  copy.scrollTop = 0;
+  const allTextLength = (currentBook.chapters || []).reduce((sum, item) => sum + item.text.length, 0);
+  const consumed = page.at(-1) ? (currentBook.chapters.slice(0, chapterIndex).reduce((sum, item) => sum + item.text.length, 0) + page.at(-1).end) : 0;
+  const percentage = allTextLength ? Math.min(1, consumed / allTextLength) : 0;
+  const progress = { chapterIndex, offset: page.at(-1)?.end || 0, pageIndex: activePage, percentage, updatedAt: Date.now() };
+  const savedBookId = currentBook.id; const updated = { ...getProgressMap(), [savedBookId]: progress }; state.readingProgress = updated;
+  $('#reader-saved-status').textContent = savedOnDevice() ? 'Saving position…' : 'Position kept only in this tab';
+  saveState('readingProgress', updated, 'Saving position…').then(ok => {
+    if (currentBook?.id === savedBookId) $('#reader-saved-status').textContent = ok ? (savedOnDevice() ? 'Position saved on this device' : 'Position kept only in this tab') : 'Could not save position';
+    if (selectedBookId === savedBookId) renderSpotlight(books.find(book => book.id === savedBookId) || currentBook);
   });
-  renderShelf();
-}));
-document.querySelector('#sort-books').addEventListener('change', event => {
-  sortMode = event.currentTarget.value;
-  renderShelf();
-});
-document.querySelector('#search-books').addEventListener('input', event => {
-  searchTerm = event.currentTarget.value.trim().toLowerCase();
-  renderShelf();
-});
-document.querySelector('#clear-search').addEventListener('click', () => {
-  activeFilter = 'all';
-  searchTerm = '';
-  document.querySelector('#search-books').value = '';
-  document.querySelectorAll('.filter-tab').forEach(tab => {
-    const active = tab.dataset.filter === 'all';
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-pressed', String(active));
-  });
-  renderShelf();
-});
-document.querySelector('#open-selected-book').addEventListener('click', () => {
-  const book = books.find(item => item.id === selectedBookId);
-  if (!book) return;
-  if (book.sourceUrl) window.open(book.sourceUrl, '_blank', 'noopener,noreferrer');
-  else openReader(book);
-});
-document.querySelector('#read-free-online').addEventListener('click', event => {
-  const book = books.find(item => item.id === selectedBookId);
-  if (!book?.sourceUrl) event.preventDefault();
-});
-document.querySelectorAll('[data-close-add]').forEach(button => button.addEventListener('click', () => hideModal(document.querySelector('#add-modal'))));
-document.querySelectorAll('[data-close-reader]').forEach(button => button.addEventListener('click', () => hideModal(document.querySelector('#reader-modal'))));
-document.querySelectorAll('.modal-backdrop').forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) hideModal(modal); }));
-document.querySelector('#prev-page').addEventListener('click', () => { if (activePage > 0) { activePage--; renderReaderPage(); } });
-document.querySelector('#next-page').addEventListener('click', () => { if (activePage < pages.length - 1) { activePage++; renderReaderPage(); } });
-document.querySelector('#chapter-jump').addEventListener('change', event => {
-  const pageIndex = Number(event.currentTarget.value);
-  if (Number.isInteger(pageIndex) && pageIndex >= 0 && pageIndex < pages.length) {
-    activePage = pageIndex;
-    renderReaderPage();
-  }
-});
-document.querySelector('#font-smaller').addEventListener('click', () => { readerFontSize = Math.max(12, readerFontSize - 1); applyReaderFontSize(); });
-document.querySelector('#font-larger').addEventListener('click', () => { readerFontSize = Math.min(27, readerFontSize + 1); applyReaderFontSize(); });
-document.querySelector('#system-listen').addEventListener('click', toggleSystemNarration);
-document.querySelector('#narrator-select').addEventListener('change', event => {
-  stopNarration();
-  saveNarratorPreference(currentBook?.id, event.currentTarget.value);
-  applyNarrationMode();
-});
-document.querySelector('#audio-rate').addEventListener('change', event => {
-  document.querySelector('#studio-audio').playbackRate = Number(event.target.value);
-  if (systemNarrationActive) {
-    document.querySelector('#audio-caption').textContent = 'Playback pace updated; it takes effect on the next narration segment.';
-  }
-});
-document.querySelector('#studio-audio').addEventListener('play', () => {
-  document.querySelector('#audio-caption').textContent = 'Studio narration playing · English (UK).';
-});
-document.querySelector('#studio-audio').addEventListener('timeupdate', saveAudioProgress);
-document.querySelector('#studio-audio').addEventListener('pause', event => {
-  saveAudioProgress(true);
-  if (!event.target.ended && currentBook?.audioSrc) document.querySelector('#audio-caption').textContent = 'Studio narration paused.';
-});
-document.querySelector('#studio-audio').addEventListener('ended', () => {
-  saveAudioProgress(true);
-  document.querySelector('#audio-caption').textContent = 'End of the available narrated sample.';
-});
-document.querySelector('#studio-audio').addEventListener('error', () => {
-  if (currentBook?.audioSrc && document.querySelector('#narrator-select').value === 'studio') {
-    document.querySelector('#audio-caption').textContent = 'This studio sample could not load. Choose a device voice instead.';
-  }
-});
-if ('speechSynthesis' in window) {
-  window.speechSynthesis.onvoiceschanged = () => { if (currentBook) refreshNarratorChoices(); };
 }
-document.querySelector('#add-book-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const form = new FormData(event.currentTarget);
-  const manuscript = String(form.get('manuscript') || '').trim();
-  const title = String(form.get('title') || '').trim();
-  if (!title) return;
-  if (books.some(book => book.title.trim().toLocaleLowerCase() === title.toLocaleLowerCase())) {
-    showToast('A book with that title is already on your shelf.');
-    document.querySelector('#book-title').focus();
-    return;
+function openReader(book) {
+  if (book.builtIn || !book.chapters?.some(chapter => chapter.text.trim())) return;
+  stopNarration(); currentBook = book; activePage = 0;
+  const saved = progressFor(book.id); readerAnchor = Number.isInteger(saved.chapterIndex) ? { chapterIndex: saved.chapterIndex, offset: Number(saved.offset) || 0 } : null;
+  $('#cover-page').hidden = false; $('#cover-page').style.setProperty('--cover-color', book.color || COVER_COLORS[0]);
+  document.querySelector('.reader-cover-photo').style.backgroundImage = 'none';
+  applyReaderSettings();
+  showModal($('#reader-modal'), '[data-close-reader]');
+  requestAnimationFrame(() => { paginateCurrentBook(); });
+}
+function stopNarration() {
+  speechEpoch++; speechActive = false;
+  if (hasSpeechSynthesis()) window.speechSynthesis.cancel();
+  $('#system-listen-icon').textContent = '▶'; $('#system-listen-label').textContent = 'Play from this page'; $('#stop-narration').disabled = true;
+}
+function refreshVoiceChoices() {
+  if (!hasSpeechSynthesis()) { $('#audio-caption').textContent = 'Speech synthesis is not available in this browser.'; $('#narrator-select').disabled = true; $('#system-listen').disabled = true; $('#repeat-chapter').disabled = true; $('#stop-narration').disabled = true; return; }
+  $('#narrator-select').disabled = false;
+  voiceList = window.speechSynthesis.getVoices(); $('#system-listen').disabled = false; $('#repeat-chapter').disabled = false; const select = $('#narrator-select'); const old = select.value;
+  select.replaceChildren(); if (!voiceList.length) select.add(new Option('Default device voice', 'default'));
+  voiceList.forEach((voice, index) => select.add(new Option(`${voice.name}${voice.lang ? ` · ${voice.lang}` : ''}`, String(index))));
+  if (old && [...select.options].some(option => option.value === old)) select.value = old;
+  $('#audio-caption').textContent = voiceList.length ? 'Using the voice service selected from your browser or device.' : 'Using the default browser/device speech service.';
+}
+function speakCurrentPage(epoch) {
+  if (!speechActive || !currentBook || epoch !== speechEpoch) return;
+  const text = (pages[activePage] || []).map(part => part.text).join('\n\n').trim();
+  if (!text) { stopNarration(); return; }
+  const utterance = new SpeechSynthesisUtterance(text); const chosen = voiceList[Number($('#narrator-select').value)];
+  if (chosen) utterance.voice = chosen; utterance.rate = Number($('#audio-rate').value) || 1;
+  utterance.onend = () => { if (!speechActive || epoch !== speechEpoch) return; if (activePage < pages.length - 1) { activePage++; renderReaderPage(); speakCurrentPage(epoch); } else stopNarration(); };
+  utterance.onerror = event => { if (epoch === speechEpoch && event.error !== 'canceled' && event.error !== 'interrupted') { stopNarration(); showToast('The device voice stopped unexpectedly.', 'error'); } };
+  window.speechSynthesis.speak(utterance);
+}
+function toggleNarration() {
+  if (!hasSpeechSynthesis()) { showToast('Speech synthesis is not available in this browser.'); return; }
+  if (speechActive && window.speechSynthesis.paused) {
+    window.speechSynthesis.resume(); $('#system-listen-icon').textContent = 'Ⅱ'; $('#system-listen-label').textContent = 'Pause read aloud'; return;
   }
-  const newBook = {
-    id: `book-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    title,
-    author: String(form.get('author') || '').trim() || AUTHOR_NAME,
-    genre: String(form.get('genre') || 'Novel'),
-    blurb: String(form.get('blurb') || '').trim(),
-    color: COVER_COLORS[(books.length - 1) % COVER_COLORS.length],
-    status: manuscript ? 'Opening pages · in progress' : 'Ready for its first lines',
-    chapters: manuscript ? [{ title: 'Opening pages', text: manuscript }] : []
+  if (speechActive) {
+    window.speechSynthesis.pause(); $('#system-listen-icon').textContent = '▶'; $('#system-listen-label').textContent = 'Resume read aloud'; return;
+  }
+  speechActive = true; const epoch = ++speechEpoch; $('#stop-narration').disabled = false;
+  $('#system-listen-icon').textContent = 'Ⅱ'; $('#system-listen-label').textContent = 'Pause read aloud'; speakCurrentPage(epoch);
+}
+async function exportBackup() {
+  try {
+    const hidden = hiddenBuiltIns;
+    const backup = createBackup({ books: personalBooks, readingProgress: getProgressMap(), preferences: state.readerSettings || {}, hiddenBuiltIns: hidden });
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob); const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = `mybookshelf-backup-${new Date().toISOString().slice(0, 10)}.json`; anchor.hidden = true; document.body.append(anchor); anchor.click(); anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('Backup download requested. Check your downloads and keep the JSON file somewhere private.');
+  } catch (error) { showToast(`Backup could not be created: ${error.message}`, 'error'); }
+}
+function updateRestoreControls() {
+  const mode = document.querySelector('input[name="restore-mode"]:checked')?.value || 'merge';
+  const replace = mode === 'replace'; $('#confirm-replace').closest('label').hidden = !replace;
+  $('#confirm-import').disabled = !pendingBackup || (replace && !$('#confirm-replace').checked);
+  if (pendingBackup) renderBackupPreview();
+}
+function renderBackupPreview() {
+  const replace = document.querySelector('input[name="restore-mode"]:checked')?.value === 'replace';
+  const existingBooks = replace ? [] : personalBooks; const plan = planBackupMerge(existingBooks, pendingBackup.books);
+  const counts = replace ? pendingBackup.books.length : plan.accepted.length;
+  $('#backup-preview-summary').textContent = `${pendingBackup.books.length} personal ${pendingBackup.books.length === 1 ? 'book' : 'books'} validated, with full chapter text${pendingBackup.books.length ? '' : ' (no personal books)'}. ${replace ? `${counts} will replace this device’s current personal books.` : `${plan.accepted.length} new books will be added; ${plan.duplicates.length} duplicate${plan.duplicates.length === 1 ? '' : 's'} will be skipped.`}`;
+}
+async function readBackupFile(file) {
+  pendingBackup = null; $('#backup-preview').hidden = true; $('#confirm-import').disabled = true;
+  if (!file) return;
+  if (file.size > MAX_BACKUP_BYTES) { showToast('This backup is larger than 25 MB and was not opened.', 'error'); return; }
+  try {
+    const parsed = safeJsonParse(await file.text(), null); pendingBackup = validateBackup(parsed);
+    $('#confirm-replace').checked = false; document.querySelector('input[name="restore-mode"][value="merge"]').checked = true;
+    $('#backup-preview').hidden = false; updateRestoreControls();
+  } catch (error) { showToast(`Backup not loaded: ${error.message}. Your current library is untouched.`, 'error'); }
+}
+async function restoreBackup() {
+  if (!pendingBackup) return;
+  const replace = document.querySelector('input[name="restore-mode"]:checked')?.value === 'replace';
+  if (replace && !$('#confirm-replace').checked) return;
+  const plan = replace ? { accepted: pendingBackup.books, duplicates: [] } : planBackupMerge(personalBooks, pendingBackup.books);
+  const nextBooks = replace ? pendingBackup.books : [...personalBooks, ...plan.accepted];
+  const validProgressIds = new Set((replace ? pendingBackup.books : plan.accepted).map(book => book.id));
+  const incomingProgress = Object.fromEntries(Object.entries(pendingBackup.readingProgress).filter(([id]) => validProgressIds.has(id)));
+  const nextState = replace ? {
+    ...state,
+    readingProgress: incomingProgress,
+    readerSettings: pendingBackup.preferences,
+    hiddenBuiltIns: pendingBackup.hiddenBuiltIns
+  } : {
+    ...state,
+    readingProgress: { ...getProgressMap(), ...incomingProgress },
+    readerSettings: Object.keys(pendingBackup.preferences).length ? pendingBackup.preferences : state.readerSettings,
+    hiddenBuiltIns: [...new Set([...hiddenBuiltIns, ...pendingBackup.hiddenBuiltIns])]
   };
-  books.push(newBook);
-  selectedBookId = newBook.id;
-  activeFilter = 'all';
-  document.querySelectorAll('.filter-tab').forEach(tab => {
-    const active = tab.dataset.filter === 'all';
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-pressed', String(active));
-  });
-  persistBooks();
-  renderShelf();
-  hideModal(document.querySelector('#add-modal'));
-  showToast(`“${title}” has a place on the shelf.`);
-});
-document.addEventListener('keydown', event => {
-  const openModals = [...document.querySelectorAll('.modal-backdrop.open')];
-  const activeModal = openModals.at(-1);
-  if (event.key === 'Escape' && activeModal) { hideModal(activeModal); return; }
-  if (event.key === 'Escape' && !activeModal && event.target.id === 'search-books' && searchTerm) {
-    document.querySelector('#clear-search').click();
-    return;
+  try {
+    await STORE.restore({ books: nextBooks, state: nextState }, { replace: true });
+    setBooks(nextBooks); state = { ...state, ...nextState }; hiddenBuiltIns = nextState.hiddenBuiltIns || [];
+    const backup = pendingBackup; pendingBackup = null; $('#backup-file').value = ''; $('#backup-preview').hidden = true;
+    selectedBookId = personalBooks[0]?.id || BUILT_IN_BOOKS.find(book => !hiddenBuiltIns.includes(book.id))?.id || null;
+    renderShelf(); applyReaderSettings(); hideModal($('#backup-modal'));
+    const resultMessage = replace ? `Restored ${backup.books.length} books. Built-in classics remain protected.` : `Merged ${plan.accepted.length} books; skipped ${plan.duplicates.length} duplicates.`;
+    showToast(personalSaveToast(resultMessage));
+  } catch (error) {
+    showToast(`Restore failed: ${error?.message || 'browser storage failed'}. Nothing was changed.`, 'error');
   }
-  if (event.key === '/' && !activeModal && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
-    event.preventDefault();
-    document.querySelector('#search-books').focus();
-    return;
+}
+function resetFormAfterSave() { $('#add-book-form').reset(); $('#chapter-editor-list').replaceChildren(); }
+
+$('#open-add').addEventListener('click', openAddModal);
+$('#open-backup').addEventListener('click', () => showModal($('#backup-modal'), '[data-close-backup]'));
+$('#export-backup').addEventListener('click', exportBackup);
+$('#backup-file').addEventListener('change', event => readBackupFile(event.target.files?.[0]));
+document.querySelectorAll('input[name="restore-mode"]').forEach(input => input.addEventListener('change', updateRestoreControls));
+$('#confirm-replace').addEventListener('change', updateRestoreControls);
+$('#confirm-import').addEventListener('click', restoreBackup);
+$('#status-filter').addEventListener('change', event => { selectedStatus = event.target.value; renderShelf(); });
+$('#collection-filter').addEventListener('change', event => { selectedCollection = event.target.value; renderShelf(); });
+$('#sort-books').addEventListener('change', event => { sortMode = event.target.value; renderShelf(); });
+$('#search-books').addEventListener('input', event => { query = event.target.value; renderShelf(); });
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => { viewMode = button.dataset.view; renderShelf(); }));
+$('#clear-search').addEventListener('click', () => { query = ''; selectedStatus = 'all'; selectedCollection = ''; $('#search-books').value = ''; $('#status-filter').value = 'all'; $('#collection-filter').value = ''; renderShelf(); });
+$('#restore-classics').addEventListener('click', async () => { const old = hiddenBuiltIns; hiddenBuiltIns = []; if (await saveState(HIDDEN_KEY, hiddenBuiltIns)) { renderShelf(); showToast('All six built-in classics are back on your shelves.'); } else hiddenBuiltIns = old; });
+$('#open-selected-book').addEventListener('click', () => { const book = books.find(item => item.id === selectedBookId); if (book) openReader(book); });
+$('#read-free-online').addEventListener('click', event => { if (!books.find(book => book.id === selectedBookId)?.builtIn) event.preventDefault(); });
+$('#edit-selected-book').addEventListener('click', () => openEditModal(personalBooks.find(book => book.id === selectedBookId)));
+$('#delete-selected-book').addEventListener('click', () => requestDelete(personalBooks.find(book => book.id === selectedBookId)));
+$('#hide-selected-classic').addEventListener('click', async () => {
+  const book = BUILT_IN_BOOKS.find(item => item.id === selectedBookId); if (!book) return;
+  const previous = hiddenBuiltIns; hiddenBuiltIns = [...new Set([...hiddenBuiltIns, book.id])];
+  if (await saveState(HIDDEN_KEY, hiddenBuiltIns)) { selectedBookId = allBooks()[0]?.id; renderShelf(); showToast('Classic hidden from the shelf. You can restore it at any time.'); } else hiddenBuiltIns = previous;
+});
+$('#confirm-delete-book').addEventListener('click', async () => {
+  const book = personalBooks.find(item => item.id === pendingDeleteId); if (!book) return;
+  try {
+    await STORE.deleteBook(book.id);
+    personalBooks = personalBooks.filter(item => item.id !== book.id); state.readingProgress = { ...getProgressMap() }; delete state.readingProgress[book.id];
+    books = allBooks(); selectedBookId = books[0]?.id; renderShelf(); hideModal($('#delete-modal')); showToast(personalSaveToast('Book deleted from this browser.'));
+  } catch (error) {
+    showToast(`Could not delete the book: ${error?.message || 'browser storage failed'}. Your library was not changed.`, 'error');
+  }
+});
+$('#add-chapter').addEventListener('click', () => addChapterEditor());
+$('#add-book-form').addEventListener('submit', async event => {
+  event.preventDefault(); const form = new FormData(event.currentTarget); const title = String(form.get('title') || '').trim();
+  const chapterEditors = [...$('#chapter-editor-list').querySelectorAll('.chapter-editor')];
+  const chapters = chapterEditors.map(editor => ({ title: editor.querySelector('input').value.trim(), text: editor.querySelector('textarea').value })).filter(chapter => chapter.title || chapter.text);
+  if (!title) { $('#book-title').focus(); return; }
+  const draft = {
+    id: editingBookId || `book-${crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
+    title, author: String(form.get('author') || '').trim(), genre: String(form.get('genre') || 'Novel').trim(),
+    collection: String(form.get('collection') || '').trim(), status: String(form.get('status') || 'ready'),
+    blurb: String(form.get('blurb') || ''), chapters,
+    color: personalBooks.find(book => book.id === editingBookId)?.color || COVER_COLORS[personalBooks.length % COVER_COLORS.length],
+    createdAt: personalBooks.find(book => book.id === editingBookId)?.createdAt || Date.now(), updatedAt: Date.now()
+  };
+  const comparable = duplicateKey(draft); const duplicate = personalBooks.find(book => book.id !== editingBookId && duplicateKey(book) === comparable);
+  if (duplicate) { showToast(`“${duplicate.title}” by ${duplicate.author || 'unknown author'} already matches this title and author.`, 'error'); $('#book-title').focus(); return; }
+  let normalized; try { normalized = normalizeBook(draft); } catch (error) { showToast(error.message, 'error'); return; }
+  const next = editingBookId ? personalBooks.map(book => book.id === editingBookId ? normalized : book) : [...personalBooks, normalized];
+  if (await persistBooks(next)) { selectedBookId = normalized.id; selectedStatus = 'all'; $('#status-filter').value = 'all'; hideModal($('#add-modal')); resetFormAfterSave(); renderShelf(); showToast(personalSaveToast(editingBookId ? 'Book changes saved.' : 'Book saved.')); editingBookId = null; }
+});
+document.querySelectorAll('[data-close-add]').forEach(button => button.addEventListener('click', () => { hideModal($('#add-modal')); resetFormAfterSave(); editingBookId = null; }));
+document.querySelectorAll('[data-close-reader]').forEach(button => button.addEventListener('click', () => { stopNarration(); hideModal($('#reader-modal')); }));
+document.querySelectorAll('[data-close-backup]').forEach(button => button.addEventListener('click', () => hideModal($('#backup-modal'))));
+document.querySelectorAll('[data-close-delete]').forEach(button => button.addEventListener('click', () => { pendingDeleteId = null; hideModal($('#delete-modal')); }));
+document.querySelectorAll('.modal-backdrop').forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) { if (modal.id === 'reader-modal') stopNarration(); hideModal(modal); } }));
+$('#prev-page').addEventListener('click', () => { if (activePage > 0) { stopNarration(); activePage--; renderReaderPage(); } });
+$('#next-page').addEventListener('click', () => { if (activePage < pages.length - 1) { stopNarration(); activePage++; renderReaderPage(); } });
+$('#chapter-jump').addEventListener('change', event => { const pageIndex = Number(event.target.value); if (Number.isInteger(pageIndex) && pageIndex >= 0 && pageIndex < pages.length) { stopNarration(); activePage = pageIndex; renderReaderPage(); } });
+$('#font-smaller').addEventListener('click', () => updateReaderPreferences({ fontSize: Math.max(14, readerFontSize - 1) }));
+$('#font-larger').addEventListener('click', () => updateReaderPreferences({ fontSize: Math.min(28, readerFontSize + 1) }));
+$('#line-spacing').addEventListener('change', event => updateReaderPreferences({ lineSpacing: event.target.value }));
+$('#page-tone').addEventListener('change', event => updateReaderPreferences({ pageTone: event.target.value }));
+$('#wide-reader').addEventListener('click', event => updateReaderPreferences({ wide: event.currentTarget.getAttribute('aria-pressed') !== 'true' }));
+$('#focus-reader').addEventListener('click', event => updateReaderPreferences({ focus: event.currentTarget.getAttribute('aria-pressed') !== 'true' }));
+$('#system-listen').addEventListener('click', toggleNarration); $('#stop-narration').addEventListener('click', stopNarration);
+$('#repeat-chapter').addEventListener('click', () => { const chapter = pages[activePage]?.[0]?.chapterIndex || 0; const start = chapterStarts.find(item => item.chapterIndex === chapter); if (start) activePage = start.pageIndex; stopNarration(); renderReaderPage(); toggleNarration(); });
+$('#narrator-select').addEventListener('change', () => { if (speechActive) { stopNarration(); toggleNarration(); } });
+$('#audio-rate').addEventListener('change', () => { if (speechActive) { stopNarration(); toggleNarration(); } });
+document.addEventListener('keydown', event => {
+  const activeModal = [...document.querySelectorAll('.modal-backdrop.open')].at(-1);
+  if (event.key === 'Escape' && activeModal) { if (activeModal.id === 'reader-modal') stopNarration(); hideModal(activeModal); return; }
+  if (event.key === '/' && !activeModal && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { event.preventDefault(); $('#search-books').focus(); return; }
+  const focusedSpine = !activeModal && event.target.closest?.('.book-spine');
+  if (focusedSpine && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+    const rows = [...document.querySelectorAll('.shelf-row')]; const row = focusedSpine.closest('.shelf-row');
+    const rowIndex = rows.indexOf(row); const columnIndex = [...row.querySelectorAll('.book-spine')].indexOf(focusedSpine);
+    const [rowDelta, columnDelta] = event.key === 'ArrowLeft' ? [0, -1] : event.key === 'ArrowRight' ? [0, 1] : event.key === 'ArrowUp' ? [-1, 0] : [1, 0];
+    const target = rows[rowIndex + rowDelta]?.querySelectorAll('.book-spine')[columnIndex + columnDelta];
+    if (target) { event.preventDefault(); target.focus(); target.click(); } return;
   }
   if (activeModal && event.key === 'Tab') {
-    const focusable = [...activeModal.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),audio[controls]')].filter(element => !element.hidden && element.offsetParent !== null);
-    if (!focusable.length) { event.preventDefault(); return; }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    const focusable = [...activeModal.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(element => !element.hidden && element.offsetParent !== null);
+    if (focusable.length) { const first = focusable[0], last = focusable.at(-1); if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } }
     return;
   }
-  if (!activeModal) {
-    const focusedSpine = event.target.closest('.book-spine');
-    if (focusedSpine && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
-      const rows = [...document.querySelectorAll('.shelf-row')];
-      const row = focusedSpine.closest('.shelf-row');
-      const rowIndex = rows.indexOf(row);
-      const columnIndex = [...row.querySelectorAll('.book-spine')].indexOf(focusedSpine);
-      const delta = event.key === 'ArrowLeft' ? [0, -1] : event.key === 'ArrowRight' ? [0, 1] : event.key === 'ArrowUp' ? [-1, 0] : [1, 0];
-      const targetRow = rows[rowIndex + delta[0]];
-      const target = targetRow?.querySelectorAll('.book-spine')[columnIndex + delta[1]];
-      if (target) { event.preventDefault(); target.focus(); target.click(); }
-      return;
-    }
-  }
-  const readerOpen = document.querySelector('#reader-modal').classList.contains('open');
-  const editingControl = event.target.closest('input,textarea,select,button,[contenteditable="true"]');
-  if (readerOpen && !editingControl) {
-    if (event.key === 'ArrowLeft' && activePage > 0) { activePage--; renderReaderPage(); }
-    if (event.key === 'ArrowRight' && activePage < pages.length - 1) { activePage++; renderReaderPage(); }
+  if (activeModal?.id === 'reader-modal' && !event.target.closest('input,textarea,select,button')) {
+    if (event.key === 'ArrowLeft' && activePage > 0) { stopNarration(); activePage--; renderReaderPage(); }
+    if (event.key === 'ArrowRight' && activePage < pages.length - 1) { stopNarration(); activePage++; renderReaderPage(); }
   }
 });
-const scene = document.querySelector('.bookcase-scene');
-scene.addEventListener('pointermove', event => {
-  if (event.pointerType === 'touch' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const bounds = scene.getBoundingClientRect();
-  const offset = (event.clientX - bounds.left) / bounds.width - .5;
-  document.querySelector('#bookcase').style.setProperty('--tilt', `${offset * -2.6}deg`);
-});
-scene.addEventListener('pointerleave', () => document.querySelector('#bookcase').style.setProperty('--tilt', '0deg'));
-renderShelf();
+const scene = $('.bookcase-scene');
+scene.addEventListener('pointermove', event => { if (event.pointerType === 'touch' || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const bounds = scene.getBoundingClientRect(); $('#bookcase').style.setProperty('--tilt', `${((event.clientX - bounds.left) / bounds.width - .5) * -2.6}deg`); });
+scene.addEventListener('pointerleave', () => $('#bookcase').style.setProperty('--tilt', '0deg'));
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (currentBook && modalOpen($('#reader-modal'))) { readerAnchor = pageAnchor(); paginateCurrentBook(); } }, 180); });
+if (hasSpeechSynthesis()) { window.speechSynthesis.onvoiceschanged = refreshVoiceChoices; }
+
+async function initialize() {
+  try {
+    await STORE.open(); personalBooks = await STORE.getBooks(); state = await STORE.getAllState();
+    hiddenBuiltIns = Array.isArray(state[HIDDEN_KEY]) ? state[HIDDEN_KEY].filter(id => BUILT_IN_BOOKS.some(book => book.id === id)) : [];
+    if (STORE.mode !== 'indexeddb' || STORE.warning) { $('#storage-notice').hidden = false; $('#storage-notice').textContent = STORE.warning || STORAGE_MODE_LABELS[STORE.mode]; }
+  } catch (error) { personalBooks = []; state = {}; $('#storage-notice').hidden = false; $('#storage-notice').textContent = `Library storage could not be read (${error.message}). Avoid clearing site data; download or restore a known-good backup.`; }
+  books = allBooks(); selectedBookId = books[0]?.id; populateStatusFilter(); applyReaderSettings(); renderShelf(); refreshVoiceChoices();
+  $('#open-add').disabled = false; $('#open-backup').disabled = false;
+  const updateConnection = () => { $('#connection-notice').hidden = navigator.onLine; };
+  window.addEventListener('online', updateConnection); window.addEventListener('offline', updateConnection); updateConnection();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    try { await navigator.serviceWorker.register('/service-worker.js'); } catch { /* App remains usable without offline caching. */ }
+  }
+}
+initialize();

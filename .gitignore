@@ -1,2 +1,9 @@
 dist/
 node_modules/
+
+# Keep personal authoring notes and audio out of future public Git commits.
+notes/
+public/audio/
+
+# Keep local audit screenshots and reports out of production commits.
+audit-artifacts/
