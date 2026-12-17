@@ -159,7 +159,8 @@ function populateCollectionFilter() {
 function renderSpotlight(book) {
   const cover = $('#spotlight-cover'); cover.style.setProperty('--spotlight-color', book.color || COVER_COLORS[0]);
   const image = $('#spotlight-cover-image'); const coverUrl = book.builtIn ? book.coverUrl : '';
-  image.hidden = !coverUrl; image.onerror = () => { image.hidden = true; }; if (coverUrl && image.src !== coverUrl) image.src = coverUrl;
+  cover.classList.toggle('cover-placeholder', !coverUrl);
+  image.hidden = !coverUrl; image.onerror = () => { image.hidden = true; cover.classList.add('cover-placeholder'); }; if (coverUrl && image.src !== coverUrl) image.src = coverUrl;
   $('#spotlight-author').textContent = book.author || 'Unknown author'; $('#spotlight-cover-title').textContent = book.title;
   $('#spotlight-cover-caption').textContent = book.builtIn ? 'FREE ONLINE EDITION' : 'PERSONAL LIBRARY';
   $('#spotlight-status').textContent = book.builtIn ? 'Free edition · Project Gutenberg' : statusName(book.status);

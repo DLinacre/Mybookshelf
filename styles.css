@@ -138,3 +138,117 @@ button:disabled{cursor:not-allowed}
 @media(forced-colors:active){button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid Highlight}}
 .chapter-copy p{white-space:pre-wrap;overflow-wrap:anywhere}
 .add-modal .form-label{display:block;margin-top:6px;color:#777568;font-size:8px;letter-spacing:1.35px}.add-modal .form-label .optional{float:right;color:#918a79;font-size:7px}
+
+/* Warm, neutral reading-room theme and larger, readable controls. */
+:root{color-scheme:light;--ink:#292720;--muted:#5f5a50;--soft:#4e4a42;--gold:#986e3f;--gold-light:#79552f;--forest:#f3efe5;--panel:#fffdf8;--line:rgba(71,62,47,.22)}
+html,body{background:#f3efe5;color:#292720;font-size:16px}
+.library-world{background:linear-gradient(180deg,#f8f5ed 0%,#eee8dc 100%)}
+.library-world:before{opacity:.12;background:repeating-linear-gradient(90deg,transparent 0 79px,rgba(76,67,52,.035) 80px,transparent 82px)}
+.library-atmosphere span{background:linear-gradient(110deg,transparent,rgba(176,147,104,.08),transparent 70%)}
+.library-atmosphere i{background:linear-gradient(180deg,rgba(122,93,55,.14),transparent);box-shadow:0 0 70px 25px rgba(122,93,55,.035)}
+.library-bar{background:rgba(250,248,242,.96);border-color:#d5cdbd;backdrop-filter:blur(12px)}
+.wordmark,.library-intro h1,.panel-heading h2,.detail-copy h3,.list-book-copy h3{color:#292720}
+.wordmark-name span,.library-intro h1 em{color:#89633b}
+.mark i{border-color:#89633b}.mark i:nth-child(2),.mark i:nth-child(3){background:#f3efe5}
+.library-owner{color:#5f5a50}.library-owner strong{color:#514533}
+.owner-rule{background:linear-gradient(90deg,transparent,rgba(130,96,53,.65))}
+.book-count{color:#5f5a50}.book-count b{color:#654a2f}
+.add-book-button{border-color:#9b794e;background:#eee2ce;color:#362c1f;font-size:14px}
+.add-book-button span{color:#79552f}.add-book-button:hover{background:#e5d4b9;border-color:#79552f}
+.eyebrow,.section-kicker,.detail-topline,.form-overline{color:#775b36}
+.eyebrow-star,.aside-mark{color:#986e3f}
+.library-intro h1{font-size:clamp(42px,4.6vw,68px);line-height:1.04}
+.intro-note{color:#514d44;font-size:16px;line-height:1.65}
+.intro-aside{color:#6d5c45;font-size:10px}
+.aside-rule{background:linear-gradient(90deg,transparent,#9b794e,transparent)}
+.collection-toolbar{border-color:#d2c9b8}
+.filter-tab{color:#514d44;font-size:14px}.filter-tab:hover{color:#292720;background:rgba(106,82,49,.07)}
+.filter-tab.active{border-color:#b59a72;background:#eee4d3;color:#352b1e}
+.filter-tab span{color:#79552f;font-size:12px}
+.toolbar-select{color:#514d44;font-size:11px}
+.toolbar-select select,.sort-box select{background:#fffdf8;color:#332f28;border-color:#c9bfad;font-size:13px}
+.search-box{background:#fffdf8;border-color:#c9bfad;color:#514d44}
+.search-box:focus-within{background:#fff;border-color:#8a6941}
+.search-box input{color:#292720;font-size:14px}.search-box input::placeholder{color:#716b60}
+.search-box kbd{border-color:#c9bfad;color:#514d44;font-size:11px}
+.matching-count{color:#514d44;font-size:12px}.section-kicker{font-size:10px}
+.panel-heading h2{font-size:30px}
+.book-detail{background:#fbf9f3;border-color:#d5cbb9;box-shadow:0 12px 30px rgba(65,52,34,.08)}
+.detail-topline{font-size:10px}
+.detail-status{color:#514d44;font-size:12px}
+.detail-copy h3{font-size:27px;line-height:1.2}
+.detail-byline{color:#615c52;font-size:13px}.detail-byline span{color:#39362f}
+.detail-genre{border-color:#d2c5ad;color:#604c31;font-size:11px}
+.detail-collection,.detail-progress{color:#514d44;font-size:12px}
+.detail-blurb{color:#514d44;font-size:15px;line-height:1.65}
+.detail-privacy{color:#514d44;font-size:11px;line-height:1.5}.detail-privacy span{color:#805c32}.scene-caption{color:#584a35;font-size:10px}
+.open-selected-button,.secondary-action,.book-management-actions button,.list-book-actions button{min-height:42px;padding:0 13px;background:#eee3d1;border-color:#b9a17b;color:#342b20;font-size:13px}
+.open-selected-button:hover,.secondary-action:hover,.book-management-actions button:hover,.list-book-actions button:hover{background:#e4d2b5}
+.open-selected-button.submit-button,.submit-button{background:#79552f;color:#fffaf1;border-color:#79552f;font-size:14px}
+.open-selected-button.submit-button:hover,.submit-button:hover{background:#654625}
+.library-footer{color:#5f5a50;font-size:10px}.library-footer a{color:#55462f}
+.collection-list-item{background:#fbf9f3;border-color:#d5cbb9}
+.list-book-copy h3{font-size:21px}.list-book-copy p,.list-book-copy>span{color:#514d44;font-size:13px}
+.empty-state{border-color:#c9bfad;background:#fbf9f3}.empty-state h3{color:#292720;font-size:29px}.empty-state p{color:#514d44;font-size:15px}.empty-state button{color:#342b20;border-color:#b9a17b;background:#eee3d1;font-size:13px}
+.library-notice,.connection-notice{background:#fbf9f3;color:#443e34;border-color:#cfc3ac;font-size:14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#73512e}
+.toast{font-size:14px}
+.form-intro,.privacy-note,.backup-action span,.backup-preview>p{font-size:14px;line-height:1.6}
+.add-modal label,.form-label,.file-picker-label{font-size:11px}
+.add-modal input,.add-modal textarea,.add-modal select,.backup-modal input{font-size:15px}
+.chapter-editor-heading>div p{font-size:12px;line-height:1.5}
+.chapter-editor-controls button,.chapter-editor-heading button,.cancel-button,.danger-button{font-size:13px}
+.reader-topline,.audio-help,.audio-brand small,.reader-saved-status{font-size:12px}
+.audio-select{font-size:10px}.audio-select select{font-size:13px}
+.speech-actions>button,.reader-preferences button,.reader-preferences select{font-size:12px}
+.reader-preferences{font-size:10px}.reader-font-controls>span{font-size:10px}
+.chapter-copy{font-size:var(--reader-text-size,19px);line-height:1.75}
+.reader-controls>button,.chapter-jump select{font-size:12px}
+.reader-foot{font-size:10px}
+
+@media(max-width:700px){
+  .library-bar{background:#faf8f2}
+  .library-intro h1{font-size:clamp(38px,10vw,50px)}
+  .intro-note{font-size:15px}
+  .toolbar-select{font-size:10px}
+  .toolbar-select select{height:42px;font-size:13px}
+  .search-box{height:44px}.search-box input{font-size:14px}
+  .view-toggle button{height:42px;font-size:12px}
+  .panel-heading h2{font-size:28px}
+  .book-detail{display:flex;flex-direction:column;align-items:stretch;padding:18px}
+  .detail-topline{font-size:11px}
+  .spotlight-cover{width:min(100%,300px);min-height:300px;align-self:center;margin:16px auto;padding:22px 18px}
+  .spotlight-author-label{font-size:10px}.spotlight-author{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+  .spotlight-glyph{font-size:22px;margin:22px 0 12px}
+  .spotlight-cover-title{font-size:clamp(23px,7vw,31px);line-height:1.12;overflow-wrap:break-word;word-break:normal}
+  .spotlight-cover-caption{font-size:9px;letter-spacing:1.4px}
+  .detail-copy{min-height:0;padding-top:0}
+  .detail-status{font-size:12px}.detail-copy h3{font-size:27px;line-height:1.2}
+  .detail-byline{font-size:14px}.detail-genre{font-size:12px}.detail-blurb{font-size:15px}
+  .open-selected-button{width:100%;min-height:48px;font-size:14px}.detail-privacy{font-size:12px}
+  .library-footer{font-size:9px;line-height:1.7}
+  .reader-modal{font-size:14px}.reader-font-controls>span,.reader-preferences>label{font-size:9px}
+  .audio-brand small,.audio-help{font-size:10px;line-height:1.5}
+  .reader-controls>button{font-size:11px}.reader-foot{font-size:9px}
+  .add-modal input,.add-modal textarea,.add-modal select{font-size:15px}
+}
+.spotlight-cover.cover-placeholder{background:linear-gradient(145deg,#fbf4e6,#e5d4b7 56%,#c8ad82);border-color:#b59a72;box-shadow:0 8px 18px rgba(66,49,27,.16),inset 0 1px rgba(255,255,255,.8)}
+.spotlight-cover.cover-placeholder .spotlight-cover-shade{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(87,66,39,.04))}
+.spotlight-cover.cover-placeholder .spotlight-author-label,.spotlight-cover.cover-placeholder .spotlight-author,.spotlight-cover.cover-placeholder .spotlight-cover-title,.spotlight-cover.cover-placeholder .spotlight-cover-caption{color:#352b1e;text-shadow:none}
+.spotlight-cover.cover-placeholder .spotlight-glyph{color:#805c32}
+.view-toggle button{border:1px solid #c9bfad;background:#fffdf8;color:#443e34}
+.view-toggle button[aria-pressed="true"]{border-color:#94734c;background:#e9ddc8;color:#352b1e}
+.view-toggle button:hover{background:#e6dac6;border-color:#94734c;color:#292720}
+.utility-button{border-color:#b9a17b;background:#f8f4eb;color:#342b20;font-size:12px}
+.utility-button:hover{border-color:#79552f;background:#eee3d1}
+
+@media(max-width:380px){
+  .library-bar{padding-left:12px;padding-right:12px}
+  .wordmark{gap:6px}.wordmark-name{font-size:14px}.wordmark-name span{font-size:15px}
+  .add-book-button{padding:0 8px;font-size:12px}
+  .utility-button{font-size:11px}
+  .book-detail{padding:14px}
+  .spotlight-cover{min-height:280px;width:min(100%,280px)}
+  .spotlight-cover-title{font-size:24px}
+  .detail-copy h3{font-size:25px}
+}
